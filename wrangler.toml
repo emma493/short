@@ -1,0 +1,11 @@
+name = "gerbon-movies"
+compatibility_date = "2026-10-23"
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "npm run build"
+
+[assets]
+directory = "."
+not_found_handling = "404-page"

@@ -1,0 +1,7 @@
+{
+  "name": "shortxx",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-feed.mjs"
+  }
+}
