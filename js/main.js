@@ -30,8 +30,6 @@ const FEATURES = [
   "install",
   "feed",
   "mute",
-  "popunder",
-  "popunder-guard",
   "social-bar",
   "share",
   "video-title",
