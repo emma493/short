@@ -2,6 +2,7 @@
   "name": "shortxx",
   "private": true,
   "scripts": {
-    "build": "node scripts/build-feed.mjs"
+    "build": "node scripts/build-feed.mjs && node scripts/build-seo.mjs",
+    "enrich": "node scripts/enrich.mjs"
   }
 }

@@ -9,3 +9,8 @@ scripts
 videos.json
 .dev.vars
 *.md
+worker.js
+py
+MD
+*.py
+*.zip
