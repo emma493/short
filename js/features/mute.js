@@ -7,13 +7,6 @@
 function paintRailIcons(video) {
   const muted = video.muted;
   document.querySelectorAll(".mute-btn[data-rail-mute]").forEach((btn) => {
-    const icon = btn.querySelector("i, svg");
-    if (icon && icon.tagName === "I") {
-      icon.className = muted
-        ? "fas fa-volume-mute sx-rail-mute-icon"
-        : "fas fa-volume-up sx-rail-mute-icon";
-    }
-    btn.style.opacity = muted ? "0.55" : "1";
     btn.setAttribute("aria-label", muted ? "Unmute" : "Mute");
     btn.setAttribute("aria-pressed", String(!muted));
   });
