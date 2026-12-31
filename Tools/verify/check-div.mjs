@@ -1,0 +1,11 @@
+import { fileURLToPath } from "node:url";
+const ROOT = fileURLToPath(new URL("../../", import.meta.url)).replace(/[\\/]+$/, "") + "/";
+import { readFileSync } from "node:fs";
+const h = readFileSync(ROOT + "index.html", "utf8");
+const s = h.indexOf('<div id="sx-creator"');
+const e = h.indexOf("</div>", s) + 6;
+const b = h.slice(s, e);
+console.log(b);
+console.log("---");
+console.log("div opens:", (b.match(/<div/g) || []).length, "| div closes:", (b.match(/<\/div>/g) || []).length);
+console.log("RESULT:", (b.match(/<div/g) || []).length === 1 && (b.match(/<\/div>/g) || []).length === 1 ? "PASS - single-level div, no nesting" : "FAIL");

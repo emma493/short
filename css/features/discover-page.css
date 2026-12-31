@@ -1,0 +1,46 @@
+/* Discover page */
+html, body.dc-page { height: auto; min-height: 100%; margin: 0; overflow-x: hidden; overflow-y: auto; }
+body.dc-page { position: static; background: #0b0b10; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.dc { max-width: 480px; margin: 0 auto; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+.dc [hidden] { display: none !important; }
+
+.dc-head { position: sticky; top: 0; z-index: 10; padding: calc(12px + env(safe-area-inset-top, 0px)) 0 10px; background: #0b0b10; }
+.dc-title { display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+.dc-title h1 { margin: 0; font-size: 21px; font-weight: 700; }
+.dc-back { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; background: rgba(255,255,255,.13); }
+
+.dc-search { display: flex; align-items: center; gap: 8px; height: 46px; margin: 12px 12px 10px; padding: 0 8px 0 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.1); color: #9a9aa3; }
+.dc-search:focus-within { border-color: #ff2b55; box-shadow: 0 0 0 3px rgba(255,43,85,.22); }
+.dc-search svg { flex: none; }
+.dc-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 16px; }
+.dc-search input::-webkit-search-cancel-button { display: none; }
+.dc-search button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+
+.dc-chips { display: flex; gap: 8px; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
+.dc-chips::-webkit-scrollbar { display: none; }
+.dc-chip { flex: none; height: 34px; padding: 0 16px; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.dc-chip[aria-pressed="true"] { border-color: transparent; background: linear-gradient(135deg, #ff9a1f, #ff2b55 65%, #d4136f); }
+.dc h2 { margin: 14px 12px 10px; font-size: 15px; font-weight: 700; }
+
+.dc-creator { display: flex; align-items: center; gap: 12px; padding: 8px 12px; color: #fff; text-decoration: none; }
+.dc-face { flex: none; width: 46px; height: 46px; border-radius: 50%; box-sizing: border-box; border: 2px solid transparent; background: linear-gradient(#2a2a2e, #2a2a2e) padding-box, linear-gradient(to top right, #FEDA75, #FA7E1E, #D62976, #962FBF) border-box; overflow: hidden; }
+.dc-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dc-creator b { display: block; font-size: 14px; }
+.dc-creator small { display: block; font-size: 12px; color: #9a9aa3; }
+
+.dc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.dc-tile { position: relative; display: block; aspect-ratio: 9 / 14; overflow: hidden; background: #17171d; color: #fff; text-decoration: none; }
+.dc-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dc-tile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 6px 6px; background: linear-gradient(transparent, rgba(0,0,0,.85)); font-size: 11px; font-weight: 600; line-height: 1.3; }
+.dc-tile span i { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; }
+.dc-tile span small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #c9c9d1; font-size: 10px; }
+.dc-skeleton { animation: dc-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes dc-pulse { to { background: #24242c; } }
+@media (prefers-reduced-motion: reduce) { .dc-skeleton { animation: none; } }
+.dc-empty { margin: 40px 16px; text-align: center; color: #9a9aa3; font-size: 14px; }
+
+/* Error state: shown when the logic code reports a failed load; the button
+ * re-runs the current search (DiscoverUI.showError). */
+.dc-error { margin: 32px 16px; text-align: center; color: #9a9aa3; font-size: 14px; }
+.dc-retry { margin-left: 8px; background: #FF2B55; color: #fff; border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 18px; cursor: pointer; }
+.dc-retry:hover { filter: brightness(1.08); }

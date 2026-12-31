@@ -1,0 +1,110 @@
+/* Creator profile page */
+html, body.pf-page { height: auto; min-height: 100%; margin: 0; overflow-x: hidden; overflow-y: auto; }
+body.pf-page { position: static; background: #0b0b10; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.pf { max-width: 480px; margin: 0 auto; padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+
+.pf-banner {
+  position: relative;
+  height: 150px;
+  background: radial-gradient(90% 140% at 15% 10%, rgba(255,255,255,.35), transparent 45%),
+    linear-gradient(135deg, #ff9a1f, #ff5a3c 35%, #ff2b55 65%, #962fbf);
+  background-size: cover;
+  background-position: center;
+}
+.pf-round {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 50%;
+  background: rgba(0,0,0,.35);
+  cursor: pointer;
+}
+.pf-back { left: 12px; }
+.pf-share { right: 12px; }
+
+.pf-avatar { position: relative; width: 100px; height: 100px; margin: -50px auto 0; }
+.pf-water { position: absolute; inset: 0; }
+.pf-water::before,
+.pf-water::after { content: ""; position: absolute; inset: 0; }
+.pf-water::before {
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: conic-gradient(#FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #D62976, #FEDA75);
+  animation: pf-flow 3s linear infinite;
+}
+.pf-water::after {
+  border-radius: 52% 48% 46% 54% / 47% 53% 47% 53%;
+  background: conic-gradient(#4F5BD5, transparent 18%, #FA7E1E 35%, transparent 52%, #D62976 70%, transparent 85%, #4F5BD5);
+  opacity: .85;
+  animation: pf-flow 2s linear infinite reverse;
+}
+@keyframes pf-flow { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pf-water::before, .pf-water::after { animation: none; }
+}
+.pf-photo {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 4px solid #0b0b10;
+  border-radius: 50%;
+  background: #2a2a2e;
+}
+.pf-photo svg, .pf-photo img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.pf-photo img { object-fit: cover; background: #2a2a2e; }
+.pf-photo img[hidden] { display: none; }
+.pf-plus {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  box-sizing: border-box;
+  border: 2px solid #0b0b10;
+  border-radius: 50%;
+  background: #FE2C55;
+}
+.pf-plus::before, .pf-plus::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+.pf-plus::after { transform: translate(-50%, -50%) rotate(90deg); }
+
+.pf h1 { margin: 20px 16px 0; font-size: 21px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.pf-user { margin: 4px 16px 0; font-size: 14px; color: #9a9aa3; text-align: center; overflow-wrap: anywhere; }
+.pf-tab { display: flex; justify-content: center; height: 40px; margin-top: 16px; border-bottom: 1px solid #24242b; }
+.pf-tab span { display: flex; align-items: center; gap: 6px; padding: 0 22px; font-size: 13px; font-weight: 700; border-bottom: 2px solid #ff2b55; }
+.pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.pf-tile { display: block; aspect-ratio: 9 / 14; overflow: hidden; background: #17171d; }
+.pf-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pf-empty { margin: 32px 16px; text-align: center; color: #9a9aa3; font-size: 14px; }
+
+/* Loading spinner — same pink+cyan dual-circle look as the feed's .sx-loader,
+ * shown while feed.json is read, hidden when tiles render (or on the final
+ * error message). */
+.pf-loader { position: relative; width: 40px; height: 20px; margin: 28px auto 0; display: flex; justify-content: center; align-items: center; }
+.pf-loader::before, .pf-loader::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; mix-blend-mode: screen; animation: pf-tiktok-tight 0.8s infinite ease-in-out; }
+.pf-loader::before { background-color: #ff2b54; animation-name: pf-tiktok-pink; }
+.pf-loader::after { background-color: #20d5ec; animation-name: pf-tiktok-cyan; }
+@keyframes pf-tiktok-pink { 0%, 100% { transform: translateX(-8px) scale(1); z-index: 1; } 50% { transform: translateX(8px) scale(1.1); z-index: 0; } }
+@keyframes pf-tiktok-cyan { 0%, 100% { transform: translateX(8px) scale(1.1); z-index: 0; } 50% { transform: translateX(-8px) scale(1); z-index: 1; } }
+@keyframes pf-tiktok-tight { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .pf-loader::before, .pf-loader::after { animation: none; } }
+
+/* Manual retry after the automatic one fails */
+.pf-retry { display: block; margin: 14px auto 0; background: #FF2B55; color: #fff; border: 0; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; padding: 9px 24px; cursor: pointer; }
+.pf-retry:hover { filter: brightness(1.08); }

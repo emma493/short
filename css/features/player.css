@@ -20,3 +20,88 @@
 @media (min-width: 768px) {
   #unmute-hint { right: calc((100% - 480px) / 2 + 68px); }
 }
+
+/* Creator circle above Download */
+#sx-creator {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  /* 44px rail width; the extra space below is for the + badge */
+  margin: 0 -4px 8px;
+}
+/* Flowing water ring: two soft-cornered layers turning against each other */
+.sx-water { position: absolute; inset: 0; }
+.sx-water::before,
+.sx-water::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.sx-water::before {
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: conic-gradient(#FEDA75, #FA7E1E, #D62976, #962FBF, #4F5BD5, #D62976, #FEDA75);
+  animation: sx-flow 3s linear infinite;
+}
+.sx-water::after {
+  border-radius: 52% 48% 46% 54% / 47% 53% 47% 53%;
+  background: conic-gradient(#4F5BD5, transparent 18%, #FA7E1E 35%, transparent 52%, #D62976 70%, transparent 85%, #4F5BD5);
+  opacity: 0.85;
+  animation: sx-flow 2s linear infinite reverse;
+}
+@keyframes sx-flow { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sx-water::before,
+  .sx-water::after { animation: none; }
+}
+
+#sx-creator svg,
+#sx-creator img {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 47px;
+  height: 47px;
+  max-width: none;
+  box-sizing: border-box;
+  border: 2.5px solid #0b0b10;
+  border-radius: 50%;
+}
+#sx-creator img { object-fit: cover; background: #2a2a2e; }
+#sx-creator img[hidden] { display: none; }
+
+/* Follow badge (look only) */
+.sx-follow {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  box-sizing: border-box;
+  border: 2px solid #0b0b10;
+  border-radius: 50%;
+  background: #FE2C55;
+}
+.sx-follow::before,
+.sx-follow::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+.sx-follow::after { transform: translate(-50%, -50%) rotate(90deg); }
+
+/* Download sits in the rail and is always visible */
+.sx-rail #gmDl {
+  display: flex !important;
+  position: relative;
+  flex: none;
+  transform: none;
+}

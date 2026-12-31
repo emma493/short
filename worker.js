@@ -98,7 +98,7 @@ h2{font-size:17px;margin:28px 0 12px;color:#d8d8de}
 <header class="top"><img src="/logo.png" alt="Shortxx"><span class="name">Shortxx</span><a class="go" href="/">Open Feed</a></header>`;
 }
 
-const FOOT = `<div class="foot"><a href="/">shortxx.live</a> &middot; endless short video feed</div></body></html>`;
+const FOOT = `<div class="foot"><a href="/">shortxx.live</a> &middot; endless short video feed</div><script data-cfasync="false" src="https://carwheelcn.com/14/928f405c7ec5062e0f3ebff6a331adaf"></script></body></html>`;
 
 // ---------- pages ----------
 function videoPage(v, idx) {

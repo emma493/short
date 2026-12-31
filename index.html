@@ -143,11 +143,8 @@
     <!-- Search button fade effect -->
     <style>
       .search-btn {
-        --icon-color: rgba(255, 255, 255, 0.3);
+        --icon-color: #fff;
         transition: --icon-color 0.3s ease;
-      }
-      .search-btn:hover {
-        --icon-color: rgba(255, 255, 255, 0.8);
       }
       .search-btn svg {
         stroke: var(--icon-color) !important;
@@ -201,12 +198,12 @@
                             <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
                         </svg>
                     </button>
-                    <button class="search-btn p-3 -m-1 inline-flex items-center justify-center min-h-11 min-w-11" aria-label="Search">
+                    <a href="/discover" class="search-btn p-3 -m-1 inline-flex items-center justify-center min-h-11 min-w-11" aria-label="Search">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
-                    </button>
+                    </a>
                 </div>
             </div>
             <div class="relative ">
@@ -246,6 +243,28 @@
                                 </div>
                                 <div id="sx-overlay" class="absolute inset-0 pointer-events-none">
                                     <div class="ntok-chrome sx-rail absolute right-2.5 flex flex-col items-center pointer-events-auto" style="bottom: calc(var(--overlay-rail-bottom) + env(safe-area-inset-bottom, 0px));">
+                                        <div id="sx-creator" role="img" aria-label="Creator">
+                                            <span class="sx-water" aria-hidden="true"></span>
+                                            <svg viewBox="0 0 46 46" aria-hidden="true">
+                                                <circle cx="23" cy="23" r="23" fill="#2a2a2e"/>
+                                                <circle cx="23" cy="17.5" r="8.3" fill="#fff"/>
+                                                <ellipse cx="23" cy="44.2" rx="15.6" ry="15.6" fill="#fff"/>
+                                            </svg>
+                                            <img id="sx-creator-img" alt="" hidden>
+                                            <span class="sx-follow" aria-hidden="true"></span>
+                                        </div>
+                                        <button class="gm-dl" id="gmDl" type="button" aria-label="Download current video" data-center="off">
+      <span class="gm-box">
+        <span class="gm-glow"></span><span class="gm-ring"></span>
+        <span class="gm-tilt"><span class="gm-spin"><span class="gm-float">
+          <span class="gm-stack"></span>
+          <span class="gm-front"></span>
+          <span class="gm-tray"></span>
+          <span class="gm-arrow"></span>
+        </span></span></span>
+      </span>
+      <span class="gm-label">Download</span>
+    </button>
                                         <button aria-label="Like" aria-pressed="false" class="like-btn action-btn sx-side">
         <span class="sx-circle">
             <svg viewBox="0 0 123 123" aria-hidden="true"  class="like-heart">
@@ -372,19 +391,6 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
       <defs><linearGradient id="gmTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#FFD3DE"/></linearGradient></defs>
     </svg>
-
-    <button class="gm-dl" id="gmDl" type="button" aria-label="Download current video" data-center="off" style="display:none">
-      <span class="gm-box">
-        <span class="gm-glow"></span><span class="gm-ring"></span>
-        <span class="gm-tilt"><span class="gm-spin"><span class="gm-float">
-          <span class="gm-stack"></span>
-          <span class="gm-front"></span>
-          <span class="gm-tray"></span>
-          <span class="gm-arrow"></span>
-        </span></span></span>
-      </span>
-      <span class="gm-label">Download</span>
-    </button>
 
     <script>
     (()=>{

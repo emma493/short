@@ -26,6 +26,7 @@ export function getMenuHTML() {
     '<button class="sx-close-btn" data-close aria-label="Close menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button></div></div>' +
     '<nav>' +
     '<button class="sidebar-link" data-go="home"><i class="fas fa-home"></i><span>Home</span></button>' +
+    '<a class="sidebar-link" href="/discover"><i class="fas fa-compass"></i><span>Discover</span></a>' +
     '<button class="sidebar-link" data-act="preferences"><i class="fas fa-sliders-h"></i><span>Preferences</span></button>' +
     '<button class="sidebar-link" data-act="about"><i class="fas fa-info-circle"></i><span>About Shortxx</span></button>' +
     installRow +

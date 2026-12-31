@@ -30,8 +30,38 @@ export async function init() {
     });
   }
 
+  const avatarImg = document.getElementById("sx-creator-img");
+  if (avatarImg) {
+    avatarImg.addEventListener("load", () => { avatarImg.hidden = false; });
+    avatarImg.addEventListener("error", () => { avatarImg.hidden = true; });
+  }
+
+  const circle = document.getElementById("sx-creator");
+  if (circle && !circle.dataset.wired) {
+    circle.dataset.wired = "1";
+    circle.setAttribute("role", "link");
+    circle.setAttribute("tabindex", "0");
+    circle.setAttribute("aria-label", "Open creator profile");
+    circle.style.cursor = "pointer";
+    const open = (e) => {
+      e.stopPropagation();
+      const name = (store.current && store.current.creator) || "";
+      if (name) location.href = "/profile?u=" + encodeURIComponent(name);
+    };
+    circle.addEventListener("click", open);
+    circle.addEventListener("keydown", (e) => { if (e.key === "Enter") open(e); });
+  }
+
   const paint = () => {
     const { current } = store;
+    if (avatarImg) {
+      const src = (current && typeof current.avatarUrl === "string" && current.avatarUrl.trim()) || "";
+      if (avatarImg.getAttribute("src") !== src) {
+        avatarImg.hidden = true;
+        if (src) avatarImg.src = src;
+        else avatarImg.removeAttribute("src");
+      }
+    }
     if (userNameElement) {
       const name =
         (current && typeof current.creator === "string" && current.creator.trim()) ||
