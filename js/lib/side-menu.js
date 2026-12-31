@@ -1,6 +1,6 @@
 /* js/lib/side-menu.js — SINGLE SOURCE OF TRUTH for the slide-out drawer.
- * Guest-only: Home, Discover, Trending, Preferences, Install App (when not
- * installed), Live Cams. No auth, no profiles, no follows, no saved/liked. */
+ * Guest-only: Home, Discover, Liked Videos, About, Install App (when not
+ * installed), Live Cams. No auth, no server-side accounts. */
 
 export function isAppInstalled() {
   try {
@@ -28,7 +28,6 @@ export function getMenuHTML() {
     '<button class="sidebar-link" data-go="home"><i class="fas fa-home"></i><span>Home</span></button>' +
     '<a class="sidebar-link" href="/discover"><i class="fas fa-compass"></i><span>Discover</span></a>' +
     '<a class="sidebar-link" href="/liked"><i class="fas fa-heart"></i><span>Liked Videos</span></a>' +
-    '<button class="sidebar-link" data-act="preferences"><i class="fas fa-sliders-h"></i><span>Preferences</span></button>' +
     '<button class="sidebar-link" data-act="about"><i class="fas fa-info-circle"></i><span>About Shortxx</span></button>' +
     installRow +
     "</nav>" +
@@ -62,7 +61,6 @@ export function wireMenu(root, deps) {
             location.href = "./index.html";
           }
         }
-        else if (go === "preferences") window.sxOpenPrefs && window.sxOpenPrefs(true);
       }, 60);
     }),
   );
@@ -92,20 +90,6 @@ export function wireMenu(root, deps) {
           toast("Use your browser menu: Add to Home Screen");
         }
       } catch (e) {}
-    });
-  }
-  // Preferences row: opens the content-preference popup on the feed; from
-  // folder pages (no prefs module loaded) hop to the feed which opens it.
-  const prefsEl = root.querySelector('[data-act="preferences"]');
-  if (prefsEl) {
-    prefsEl.addEventListener("click", () => {
-      close();
-      setTimeout(() => {
-        try {
-          if (window.sxOpenPrefs) window.sxOpenPrefs(true);
-          else location.href = "/index.html?prefs=1";
-        } catch (e) {}
-      }, 60);
     });
   }
 }
