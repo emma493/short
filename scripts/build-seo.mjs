@@ -21,6 +21,9 @@ function parsePageUrl(url) {
   return { username: m[1], postId: m[2], slug: m[3] || "" };
 }
 
+// tag slug: "#Big Ass" -> "big-ass"
+const tagSlug = (t) => String(t).replace(/^#/, "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+
 const videos = [];
 for (const v of data.videos) {
   if (v.is_active === false) continue;
@@ -29,6 +32,7 @@ for (const v of data.videos) {
   const username = info.username || userById.get(v.creatorId) || "shortxx";
   const title = (v.caption || "").trim();
   if (!title || !v.poster_url) continue;
+  const tags = [...new Set((v.hashtags || []).map(tagSlug).filter(Boolean))];
   videos.push({
     id: v.id,
     u: username,
@@ -38,6 +42,7 @@ for (const v of data.videos) {
     img: v.poster_url,
     src: v.direct_url,
     cat: v.category || "girls",
+    tg: tags,
     at: (v.created_at || "").slice(0, 10),
     pv: typeof v.views === "number" ? v.views : 0,
   });
@@ -47,6 +52,13 @@ if (!videos.length) fail("no videos with title + poster + page url");
 const videoPath = (v) => "/video/" + v.u + "/" + v.p + (v.s ? "-" + v.s : "");
 const categories = [...new Set(videos.map((v) => v.cat))].sort();
 
+// tags: slug -> video count
+const tagCounts = new Map();
+for (const v of videos) {
+  for (const t of v.tg) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+}
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
+
 // --- seo-index.json ---
 const index = {
   generatedAt: new Date().toISOString(),
@@ -55,6 +67,7 @@ const index = {
     name,
     count: videos.filter((v) => v.cat === name).length,
   })),
+  tags,
   videos,
 };
 writeFileSync("seo-index.json", JSON.stringify(index) + "\n");
@@ -88,6 +101,15 @@ for (const name of categories) {
   </url>`);
 }
 
+for (const t of tags) {
+  if (t.count < 2) continue; // single-video tags are not worth indexing
+  urls.push(`  <url>
+    <loc>${SITE}/tag/${esc(t.name)}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`);
+}
+
 for (const v of videos) {
   const loc = SITE + videoPath(v);
   urls.push(`  <url>
@@ -112,5 +134,5 @@ ${urls.join("\n")}
 `;
 writeFileSync("sitemap.xml", sitemap);
 
-console.log(`seo-index.json: ${videos.length} videos, ${categories.length} categories, ${(idxBytes / 1024).toFixed(0)} KB`);
+console.log(`seo-index.json: ${videos.length} videos, ${categories.length} categories, ${tags.length} tags, ${(idxBytes / 1024).toFixed(0)} KB`);
 console.log(`sitemap.xml: ${urls.length} urls, ${(Buffer.byteLength(sitemap) / 1048576).toFixed(2)} MB`);

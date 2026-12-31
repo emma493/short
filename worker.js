@@ -22,12 +22,16 @@ async function loadIndex(request, env) {
   const byKey = new Map(); // "username/postId" -> video
   const byUser = new Map(); // username -> [videos]
   const byCat = new Map(); // category -> [videos]
+  const byTag = new Map(); // tag slug -> [videos]
   for (const v of raw.videos) {
     byKey.set(v.u + "/" + v.p, v);
     (byUser.get(v.u) || byUser.set(v.u, []).get(v.u)).push(v);
     (byCat.get(v.cat) || byCat.set(v.cat, []).get(v.cat)).push(v);
+    for (const t of v.tg || []) {
+      (byTag.get(t) || byTag.set(t, []).get(t)).push(v);
+    }
   }
-  _index = { raw, byKey, byUser, byCat };
+  _index = { raw, byKey, byUser, byCat, byTag };
   return _index;
 }
 
@@ -77,6 +81,9 @@ a{color:inherit;text-decoration:none}
 h1{font-size:22px;line-height:1.3;margin:18px 0 6px}
 .meta{color:#9a9aa2;font-size:14px;margin:0 0 18px}
 .meta a{color:#FF2B55}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 18px}
+.chip{background:#18181b;border:1px solid #2a2a2e;color:#c9c9d1;font-size:13px;padding:6px 12px;border-radius:999px}
+.chip:hover{border-color:#FF2B55;color:#fff}
 h2{font-size:17px;margin:28px 0 12px;color:#d8d8de}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{position:relative;border-radius:10px;overflow:hidden;background:#121214;aspect-ratio:9/16}
@@ -103,6 +110,7 @@ function videoPage(v, idx) {
     "@type": "VideoObject",
     name: v.t,
     description,
+    keywords: (v.tg || []).join(", ") || undefined,
     thumbnailUrl: [v.img],
     contentUrl: v.src,
     embedUrl: canonical,
@@ -137,23 +145,29 @@ function videoPage(v, idx) {
     )
     .join("\n");
 
+  const tagChips = (v.tg || [])
+    .map((t) => `<a class="chip" href="/tag/${esc(t)}">#${esc(t.replace(/-/g, " "))}</a>`)
+    .join("");
+
   return (
     head({ title, description, canonical, image: v.img, jsonLd }) +
     `<main class="wrap">
 <video class="player" controls playsinline preload="metadata" poster="${esc(v.img)}" src="${esc(v.src)}"></video>
 <h1>${esc(v.t)}</h1>
 <p class="meta">by <a href="/category/${esc(v.cat)}">@${esc(v.u)}</a> &middot; #${esc(v.cat)}</p>
+${tagChips ? `<p class="chips">${tagChips}</p>` : ""}
 ${related.length ? `<h2>More from ${esc(v.u)}</h2><div class="grid">${cards}</div>` : ""}
 </main>` +
     FOOT
   );
 }
 
-function categoryPage(name, list) {
-  const canonical = SITE + "/category/" + name;
-  const title = name.charAt(0).toUpperCase() + name.slice(1) + " Videos | Shortxx";
+function listingPage(name, list, basePath) {
+  const canonical = SITE + basePath + name;
+  const pretty = name.replace(/-/g, " ");
+  const title = pretty.charAt(0).toUpperCase() + pretty.slice(1) + " Videos | Shortxx";
   const description =
-    "Watch " + list.length + " " + name + " short videos on Shortxx. New clips added daily — swipe the feed for more.";
+    "Watch " + list.length + " " + pretty + " short videos on Shortxx. New clips added daily — swipe the feed for more.";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -234,7 +248,18 @@ export default {
         const idx = await loadIndex(request, env);
         const list = idx.byCat.get(name);
         if (!list || !list.length) return notFound();
-        return new Response(categoryPage(name, list), {
+        return new Response(listingPage(name, list, "/category/"), {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
+        });
+      }
+
+      if (path.startsWith("/tag/")) {
+        const name = decodeURIComponent(path.slice("/tag/".length)).replace(/\/+$/, "").toLowerCase();
+        if (!name || name.includes("/")) return notFound();
+        const idx = await loadIndex(request, env);
+        const list = idx.byTag.get(name);
+        if (!list || !list.length) return notFound();
+        return new Response(listingPage(name, list, "/tag/"), {
           headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
         });
       }
