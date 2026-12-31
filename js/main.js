@@ -95,6 +95,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const deepVideoId = params.get("v");
     if (deepVideoId && !params.has("u") && !params.has("list")) {
       window.shortxxRestoreVideoId = deepVideoId;
+      // Also seed shortxx_pick: getFeed() moves that video to position 0 of
+      // the FULL shuffled list before the first page is sliced, so the
+      // recipient boots straight onto the shared video (the restore above
+      // only searches the first page — 24 of 3557 — and would miss it).
+      try { sessionStorage.setItem("shortxx_pick", deepVideoId); } catch (e) {}
       try {
         const u = new URL(location.href);
         u.searchParams.delete("v");
