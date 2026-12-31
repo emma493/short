@@ -1,6 +1,7 @@
 // scripts/build-seo.mjs — generates the SEO data files from videos.json:
 //   seo-index.json  compact index the Worker reads to render /video/* and /category/*
-//   sitemap.xml     every video + category URL with Google video sitemap tags
+//   sitemap.xml          page urls only (no video tags)
+//   sitemap-videos.xml   video urls with Google video sitemap tags
 //
 // Run after build-feed.mjs (npm run build).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -124,7 +125,7 @@ for (const v of videos) {
       <video:thumbnail_loc>${esc(v.img)}</video:thumbnail_loc>
       <video:title>${esc(v.t)}</video:title>
       <video:description>${esc(v.t + " - watch on Shortxx")}</video:description>
-      <video:player_loc>${esc(loc)}</video:player_loc>
+      <video:content_loc>${esc(v.src)}</video:content_loc>
       ${v.at ? `<video:publication_date>${v.at}</video:publication_date>` : ""}
     </video:video>
   </url>`);
