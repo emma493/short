@@ -78,23 +78,23 @@ const esc = (s) => String(s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
-const urls = [];
+const pageUrls = [];
 
-urls.push(`  <url>
+pageUrls.push(`  <url>
     <loc>${SITE}/</loc>
     <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>`);
 
-urls.push(`  <url>
+pageUrls.push(`  <url>
     <loc>${SITE}/app</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>`);
 
 for (const name of categories) {
-  urls.push(`  <url>
+  pageUrls.push(`  <url>
     <loc>${SITE}/category/${esc(name)}</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -103,16 +103,19 @@ for (const name of categories) {
 
 for (const t of tags) {
   if (t.count < 2) continue; // single-video tags are not worth indexing
-  urls.push(`  <url>
+  pageUrls.push(`  <url>
     <loc>${SITE}/tag/${esc(t.name)}</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>`);
 }
 
+// Video pages live ONLY in sitemap-videos.xml, so video-tag problems can
+// never obscure the status of the plain page URLs in Search Console.
+const videoUrls = [];
 for (const v of videos) {
   const loc = SITE + videoPath(v);
-  urls.push(`  <url>
+  videoUrls.push(`  <url>
     <loc>${esc(loc)}</loc>
     ${v.at ? `<lastmod>${v.at}</lastmod>` : ""}
     <changefreq>yearly</changefreq>
@@ -127,12 +130,20 @@ for (const v of videos) {
   </url>`);
 }
 
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-${urls.join("\n")}
+const URLSET_NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
+const VIDEO_NS = ' xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"';
+
+const wrap = (entries, withVideoNs) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset ${URLSET_NS}${withVideoNs ? VIDEO_NS : ""}>
+${entries.join("\n")}
 </urlset>
 `;
-writeFileSync("sitemap.xml", sitemap);
+
+const pagesSitemap = wrap(pageUrls, false);
+const videosSitemap = wrap(videoUrls, true);
+writeFileSync("sitemap.xml", pagesSitemap);
+writeFileSync("sitemap-videos.xml", videosSitemap);
 
 console.log(`seo-index.json: ${videos.length} videos, ${categories.length} categories, ${tags.length} tags, ${(idxBytes / 1024).toFixed(0)} KB`);
-console.log(`sitemap.xml: ${urls.length} urls, ${(Buffer.byteLength(sitemap) / 1048576).toFixed(2)} MB`);
+console.log(`sitemap.xml: ${pageUrls.length} page urls (no video tags), ${(Buffer.byteLength(pagesSitemap) / 1024).toFixed(0)} KB`);
+console.log(`sitemap-videos.xml: ${videoUrls.length} video urls, ${(Buffer.byteLength(videosSitemap) / 1048576).toFixed(2)} MB`);
