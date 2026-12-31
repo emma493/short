@@ -1,4 +1,5 @@
 import { unseenFirst } from "./js/lib/seen.js";
+import { learn, arrange } from "./js/lib/taste.js";
 
 // Default content preference: Girls only ('For You'). Hardcoded — no user
 // preference storage, girls videos always play.
@@ -78,8 +79,7 @@ export function hasMoreVideos() {
 /** Orders ONLY new arrivals per current pref (never reshuffles the
  *  live pool — swipe windows are index-keyed and must stay stable). */
 function orderPage(newRaw) {
-  const scoped = applyPreference(newRaw);
-  return shuffleArray([...scoped]);
+  return [...applyPreference(newRaw)];
 }
 
 /** One raw page via /api/feed (cursor = numeric offset into the pool). */
@@ -123,7 +123,7 @@ export function setFeedMode(mode) {
 }
 
 function applyFeedOrder(list) {
-  return shuffleArray([...applyPreference(list)]);
+  return [...applyPreference(list)];
 }
 
 /** New random order for the NEXT cycle after the user has watched every
@@ -131,7 +131,7 @@ function applyFeedOrder(list) {
  *  index-keyed) — only called exactly on wrap. */
 function reshuffleLivePool() {
   const base = allRawVideos.length ? applyPreference(allRawVideos) : fetchedVideos;
-  fetchedVideos = unseenFirst(shuffleArray([...(base.length ? base : fetchedVideos)]));
+  fetchedVideos = arrange(unseenFirst(shuffleArray([...(base.length ? base : fetchedVideos)])));
 }
 
 /**
@@ -152,7 +152,8 @@ function getFeed() {
     if (!r.ok) throw new Error("feed " + r.status);
     return r.json();
   }).then((feed) => {
-    feed.videos = unseenFirst(shuffleArray(feed.videos));
+    learn(feed.videos);
+    feed.videos = arrange(unseenFirst(shuffleArray(feed.videos)));
     // Resume video (set before opening /app) must be in the first page.
     try {
       const i = feed.videos.findIndex((v) => v.id === sessionStorage.getItem("shortxx_pick"));

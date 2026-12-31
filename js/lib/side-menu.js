@@ -27,6 +27,7 @@ export function getMenuHTML() {
     '<nav>' +
     '<button class="sidebar-link" data-go="home"><i class="fas fa-home"></i><span>Home</span></button>' +
     '<a class="sidebar-link" href="/discover"><i class="fas fa-compass"></i><span>Discover</span></a>' +
+    '<a class="sidebar-link" href="/liked"><i class="fas fa-heart"></i><span>Liked Videos</span></a>' +
     '<button class="sidebar-link" data-act="preferences"><i class="fas fa-sliders-h"></i><span>Preferences</span></button>' +
     '<button class="sidebar-link" data-act="about"><i class="fas fa-info-circle"></i><span>About Shortxx</span></button>' +
     installRow +

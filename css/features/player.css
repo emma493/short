@@ -97,6 +97,11 @@
   transform: translate(-50%, -50%);
 }
 .sx-follow::after { transform: translate(-50%, -50%) rotate(90deg); }
+.sx-follow { cursor: pointer; z-index: 2; }
+/* Following: white badge with a red tick */
+.sx-follow.is-following { background: #fff; }
+.sx-follow.is-following::before { width: 6px; height: 10px; border: solid #FE2C55; border-width: 0 2.5px 2.5px 0; border-radius: 0; background: none; transform: translate(-50%, -65%) rotate(45deg); }
+.sx-follow.is-following::after { display: none; }
 
 /* Download sits in the rail and is always visible */
 .sx-rail #gmDl {

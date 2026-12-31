@@ -5,6 +5,8 @@ const MAX = 10000;
 let seen;
 try { seen = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch (e) { seen = new Set(); }
 
+export const isSeen = (id) => seen.has(id);
+
 export function markSeen(id) {
   if (!id) return;
   seen.delete(id); // re-adding moves it to the newest end

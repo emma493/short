@@ -1,5 +1,6 @@
 import { formatCount } from "../../vid.js";
 import { store } from "../store.js";
+import { isFollowing, toggleFollow } from "../lib/taste.js";
 
 /* Live Cams destination opened by the "Join my Livestream" pill beside the
  * @username — same URL as the Live Cams nav icon. Single constant so
@@ -52,7 +53,31 @@ export async function init() {
     circle.addEventListener("keydown", (e) => { if (e.key === "Enter") open(e); });
   }
 
+  // The + badge on the avatar follows the creator
+  const badge = document.querySelector("#sx-creator .sx-follow");
+  const paintFollow = () => {
+    if (!badge) return;
+    const on = isFollowing(store.videoId);
+    badge.classList.toggle("is-following", on);
+    badge.setAttribute("aria-pressed", String(on));
+    badge.setAttribute("aria-label", on ? "Unfollow creator" : "Follow creator");
+  };
+  if (badge) {
+    badge.removeAttribute("aria-hidden");
+    badge.setAttribute("role", "button");
+    badge.setAttribute("tabindex", "0");
+    const follow = (e) => {
+      e.stopPropagation(); // do not open the profile
+      e.preventDefault();
+      toggleFollow(store.videoId);
+      paintFollow();
+    };
+    badge.addEventListener("click", follow);
+    badge.addEventListener("keydown", (e) => { if (e.key === "Enter") follow(e); });
+  }
+
   const paint = () => {
+    paintFollow();
     const { current } = store;
     if (avatarImg) {
       const src = (current && typeof current.avatarUrl === "string" && current.avatarUrl.trim()) || "";
