@@ -105,3 +105,11 @@
   flex: none;
   transform: none;
 }
+/* Side column: sits just above the bottom nav, evenly spaced */
+.ntok-chrome.sx-rail {
+  gap: 18px !important;
+  /* !important overrides the inline "bottom" style on the rail */
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+}
+/* room for the + badge, so the gap under the circle matches the others */
+.sx-rail #sx-creator { margin-bottom: 12px !important; }
