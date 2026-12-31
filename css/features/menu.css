@@ -22,3 +22,48 @@
 .sx-footer a { font-size: 12px; color: #8a8b91; text-decoration: none; margin-right: 12px; }
 .sx-footer .prefer { display: block; margin-top: 6px; }
 .sx-follow-on { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.4); background: #25f4ee; }
+
+/* Floating drawer, matches nav.sx-nav */
+.sx-sidebar {
+  top: 10px; bottom: 10px; right: 10px;
+  height: auto; width: min(288px, calc(100vw - 20px));
+  box-sizing: border-box; padding: 18px 12px;
+  background: #121214; border: 1px solid #2a2a2e; border-radius: 26px;
+  transform: translateX(calc(100% + 12px));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+}
+.sx-sidebar::-webkit-scrollbar { display: none; }
+.sx-sidebar nav, .sx-sidebar-header { flex-shrink: 0; }
+.sx-sidebar-header { margin-bottom: 16px; padding: 0 6px; }
+.sx-sidebar-title { font-size: 22px; }
+
+.sx-sidebar .sx-close-btn,
+.sx-sidebar .sidebar-link i {
+  width: 42px; height: 42px; flex: none; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: #232326; border: 1px solid #3a3a3f; color: #fff;
+}
+.sx-sidebar .sidebar-link {
+  box-sizing: border-box; padding: 6px; margin-bottom: 4px;
+  border-radius: 30px; color: #fff; font-weight: 700;
+}
+.sx-sidebar .sidebar-link:hover,
+.sx-sidebar .sidebar-link.active-link { background: #1e1e21; }
+.sx-sidebar .sidebar-link.active-link i {
+  color: #fff; border-color: #ff8a6a;
+  background: linear-gradient(145deg, #ff7a45, #e8193c);
+  box-shadow: 0 0 16px #ff2d4588;
+}
+
+.sx-sidebar .sidebar-link:focus-visible,
+.sx-sidebar .sx-close-btn:focus-visible { outline: 2px solid #ff8a6a; outline-offset: 2px; }
+
+/* Live Cams pinned to the bottom with a red dot */
+.sx-sidebar nav:last-of-type { margin-top: auto; }
+.sx-sidebar nav:last-of-type .sidebar-link { background: #1a1a1d; border: 1px solid #3a3a3f; margin-bottom: 0; }
+.sx-sidebar nav:last-of-type .sidebar-link::after {
+  content: ""; width: 10px; height: 10px; margin: 0 10px 0 auto;
+  border-radius: 50%; background: #ff1f44; box-shadow: 0 0 10px #ff1f44;
+}
+
+@media (prefers-reduced-motion: reduce) { .sx-sidebar { transition: none; } }

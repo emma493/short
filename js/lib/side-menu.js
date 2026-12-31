@@ -43,6 +43,17 @@ export function wireMenu(root, deps) {
   const close = (deps && deps.close) || (() => {
     root.style.display = "none";
   });
+  const path = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
+  const current = {
+    "/": '[data-go="home"]',
+    "/discover": 'a[href="/discover"]',
+    "/liked": 'a[href="/liked"]',
+  }[path];
+  const link = current && root.querySelector(current);
+  if (link) {
+    link.classList.add("active-link");
+    link.setAttribute("aria-current", "page");
+  }
   root.querySelectorAll("[data-dead]").forEach((el) =>
     el.addEventListener("click", (e) => e.preventDefault()),
   );
