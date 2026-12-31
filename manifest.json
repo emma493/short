@@ -28,10 +28,10 @@
       ]
     },
     {
-      "name": "Trending Clips",
-      "short_name": "Trending",
-      "description": "View top trending videos",
-      "url": "/trending/",
+      "name": "Discover",
+      "short_name": "Discover",
+      "description": "Explore creators and clips",
+      "url": "/discover.html",
       "icons": [
         {
           "src": "icons/shortcut-fire.png",
@@ -41,13 +41,13 @@
       ]
     },
     {
-      "name": "Live Cams",
-      "short_name": "Live Cams",
-      "description": "Watch live streams",
-      "url": "/index.html?feed=live",
+      "name": "Liked Videos",
+      "short_name": "Liked",
+      "description": "View videos you liked",
+      "url": "/liked.html",
       "icons": [
         {
-          "src": "icons/shortcut-video.png",
+          "src": "icons/shortcut-bookmark.png",
           "sizes": "192x192",
           "type": "image/png"
         }
