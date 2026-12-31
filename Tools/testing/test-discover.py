@@ -17,7 +17,18 @@ with sync_playwright() as p:
     page = ctx.new_page()
 
     errors = []
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+    def on_console(m):
+        if m.type != "error":
+            return
+        # The api/hit beacon fails on localhost (see docs/browser-testing.md
+        # quirk #6) and logs a companion "Failed to load resource" line whose
+        # text carries no URL - match it by the message location instead.
+        if "peprah2003.workers.dev" in str((m.location or {}).get("url", "")):
+            return
+        errors.append(m.text)
+
+    page.on("console", on_console)
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     # --- 1. feed: search icon is bright white and opens /discover ---
@@ -33,7 +44,9 @@ with sync_playwright() as p:
     color = page.evaluate("getComputedStyle(document.querySelector('.search-btn svg')).stroke")
     check("feed: search icon bright white", color in ("rgb(255, 255, 255)", "#fff", "white"), color)
 
-    page.locator("a.search-btn").click()
+    # Third-party loads (ad tag, CDN css) stall occasionally in some networks,
+    # so the navigation wait matches the 90s used by the goto calls here.
+    page.locator("a.search-btn").click(timeout=90000)
     got = False
     for _ in range(100):
         page.wait_for_timeout(100)
@@ -44,9 +57,10 @@ with sync_playwright() as p:
     # Quirk: HTML is parsed before the module scripts run (and parsing waits on
     # the blocking ad tag, exactly like index.html). Poll for module readiness
     # before asserting anything JS-generated.
-    for _ in range(200):  # up to 20s
+    for _ in range(200):  # up to 20s: feed.json is 2.7MB, first tiles take a moment
         page.wait_for_timeout(100)
-        if page.evaluate("!!window.DiscoverUI && document.querySelectorAll('#dc-videos .dc-skeleton').length === 9"):
+        if page.evaluate("""!!window.DiscoverUI &&
+            document.querySelectorAll('#dc-videos .dc-tile:not(.dc-skeleton)').length > 0"""):
             break
 
     # --- 2. Discover page structure ---
@@ -54,7 +68,9 @@ with sync_playwright() as p:
     chips = page.evaluate("document.querySelectorAll('#dc-filters .dc-chip').length")
     check("discover: 5 filter chips", chips == 5, str(chips))
     skel = page.evaluate("document.querySelectorAll('#dc-videos .dc-skeleton').length")
-    check("discover: grey placeholder tiles", skel == 9, str(skel))
+    real = page.evaluate("document.querySelectorAll('#dc-videos .dc-tile:not(.dc-skeleton)').length")
+    check("discover: placeholders replaced by videos", skel == 0 and real > 0,
+          f"skeletons={skel} tiles={real}")
     check("discover: heading", page.locator("#dc-videos-title").inner_text().strip() == "Recommended for you",
           page.locator("#dc-videos-title").inner_text())
     check("discover: no counts", not re.search(r"\b\d[\d.,kKmM]*\s*(views|likes|followers)\b",
@@ -108,7 +124,7 @@ with sync_playwright() as p:
     # --- 6. Discover -> creator profile link works (cross-page wiring) ---
     page.goto(BASE + "/discover", wait_until="load", timeout=60000)
     page.wait_for_timeout(800)
-    # exercise the UI contract directly (logic not written yet)
+    # exercise the UI contract directly (logic in discover.js listens for events)
     page.evaluate("""window.DiscoverUI.showCreators([{ username: 'missfrogg', name: 'Miss Frogg', avatar: '' }])""")
     page.evaluate("""window.DiscoverUI.showVideos([{ id: 'x1', title: 'Demo', creator: 'missfrogg' }], 'Results for demo')""")
     page.evaluate("""window.DiscoverUI.showTags(['#shower'])""")
