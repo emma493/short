@@ -445,6 +445,39 @@
       }
 
       let busy = false;
+
+      // Read a response body with an idle watchdog: headers can arrive (200)
+      // while the body stalls mid-transfer — never wait on that forever, and
+      // never save a truncated file.
+      async function blobWithIdleWatch(response, idleMs) {
+        if (!response.body || !response.body.getReader) return response.blob();
+        const reader = response.body.getReader();
+        const chunks = [];
+        let got = 0;
+        let idle = null;
+        const arm = () => {
+          clearTimeout(idle);
+          idle = setTimeout(() => {
+            try { reader.cancel(new Error("idle timeout")); } catch (err) {}
+          }, idleMs);
+        };
+        arm();
+        try {
+          for (;;) {
+            const r = await reader.read();
+            if (r.done) break;
+            chunks.push(r.value);
+            got += r.value.byteLength;
+            arm();
+          }
+        } finally {
+          clearTimeout(idle);
+        }
+        const expected = Number(response.headers.get("content-length")) || 0;
+        if (expected && got < expected) throw new Error("truncated: " + got + "/" + expected);
+        return new Blob(chunks, { type: response.headers.get("content-type") || "video/mp4" });
+      }
+
       root.addEventListener("click", async (e) => {
         e.stopPropagation();
         if(busy) return;
@@ -456,19 +489,38 @@
         try {
           // Same-origin Worker proxy: the video host sends no CORS header,
           // so raw bytes are unreadable from the page (fetch fails). The
-          // Worker re-serves the file with an attachment header.
-          const response = await fetch("/dl/fetch?u=" + encodeURIComponent(url), { mode: "cors" });
-          if(!response.ok) throw new Error(response.status);
-          const blobUrl = URL.createObjectURL(await response.blob());
-          const a = document.createElement("a");
-          a.href = blobUrl;
-          a.download = `shortxx-video-${Date.now()}.mp4`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
-        } catch (err) {
-          say("Download failed. Try again.");
+          // Worker re-serves the file with an attachment header. Bounded
+          // retries cover upstream stalls: a body that goes silent for 15s
+          // is cancelled (and truncated files rejected) -> fresh attempt.
+          let saved = false;
+          for (let attempt = 1; attempt <= 3 && !saved; attempt++) {
+            try {
+              const ctrl = new AbortController();
+              const cap = setTimeout(() => ctrl.abort(), 120000);
+              try {
+                const response = await fetch("/dl/fetch?u=" + encodeURIComponent(url), { mode: "cors", signal: ctrl.signal });
+                if(!response.ok) throw new Error(response.status);
+                const blob = await blobWithIdleWatch(response, 15000);
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = blobUrl;
+                a.download = `shortxx-video-${Date.now()}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+                saved = true;
+              } finally {
+                clearTimeout(cap);
+              }
+            } catch (err) {
+              if (attempt < 3) {
+                say("Retrying…");
+                await new Promise((r) => setTimeout(r, 1500 * attempt));
+              }
+            }
+          }
+          if (!saved) say("Download failed. Try again.");
         } finally {
           busy = false;
         }
