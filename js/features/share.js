@@ -1,14 +1,27 @@
-/* js/features/share.js — Share button is now just a smartlink opener,
- * same as the Live Cams / Dating icons. No Web Share API, no download. */
-
-const SMARTLINK = "https://apiguinee.org/4/6da2bf64a2569530ed9e482e0af1a966";
-
-export async function init() {
+/* Share button: shares a link to the current video (/?v=<id>). */
+export async function init(ctx) {
   const shareBtn = document.getElementById("share-btn");
   if (!shareBtn) return;
 
-  shareBtn.addEventListener("click", (e) => {
+  shareBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
-    window.open(SMARTLINK, "_blank");
+    const id = ctx.store.videoId;
+    if (!id) return ctx.toast("Video is still loading");
+    const url = location.origin + "/?v=" + encodeURIComponent(id);
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Shortxx", url });
+        return;
+      }
+    } catch (err) {
+      if (err.name === "AbortError") return; // user closed the share sheet
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      ctx.toast("Link copied");
+    } catch (err) {
+      ctx.toast("Couldn't share this video");
+    }
   });
 }

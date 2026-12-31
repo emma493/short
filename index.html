@@ -421,11 +421,10 @@
         if(hop)doHop();else requestAnimationFrame(()=>requestAnimationFrame(()=>root.style.transition=''));
       }
 
-      // ================= VIDEO DOWNLOAD LOGIC =================
+      // Always visible
+      root.style.display = "";
+
       const video = document.getElementById("main-video");
-      let videoThreshold = null;     // random 0.50 - 0.90
-      let buttonShown = false;       // has the button appeared for this video?
-      let videoId = null;            // track which video we're on
 
       function getVideoUrl(){
         try{
@@ -435,79 +434,40 @@
         return "";
       }
 
-      function hideDownloadButton(){
-        root.style.display = "none";
-        buttonShown = false;
-        videoThreshold = null;
+      function say(msg){
+        const list = document.querySelector('[role="region"][aria-label^="Notifications"] ol');
+        if(!list) return;
+        const li = document.createElement("li");
+        li.className = "sx-toast";
+        li.textContent = msg;
+        list.appendChild(li);
+        setTimeout(() => li.remove(), 2500);
       }
 
-      function showDownloadButton(){
-        if(buttonShown) return;
-        buttonShown = true;
-        root.style.display = "";
-        // Button is already positioned at top of Like icon
-      }
-
-      function checkProgress(){
-        if(!video || !videoThreshold || buttonShown) return;
-        try{
-          if(video.duration && video.duration > 0){
-            const pct = video.currentTime / video.duration;
-            if(pct >= videoThreshold){
-              showDownloadButton();
-            }
-          }
-        }catch(e){}
-      }
-
-      // On new video: hide button, wait for new random threshold
-      function onVideoChanged(){
-        try{
-          // generate new threshold for the upcoming video (50% - 70%)
-          videoThreshold = 0.50 + Math.random() * 0.20;
-          buttonShown = false;
-          root.style.display = "none";
-        }catch(e){}
-      }
-
-      if(video){
-        video.addEventListener("timeupdate", checkProgress, {passive:true});
-        video.addEventListener("loadedmetadata", ()=>{
-          if(!videoThreshold) videoThreshold = 0.50 + Math.random() * 0.20;
-          checkProgress();
-        }, {passive:true});
-        // On loop/replay: keep button visible (do nothing)
-        video.addEventListener("ended", ()=>{
-          // button stays visible - video loops, user can still download
-        }, {passive:true});
-      }
-
-      window.addEventListener("sx:video-changed", onVideoChanged, {passive:true});
-
-      // Click: download the current video (secure — never exposes raw URL)
-      root.addEventListener('click', async (e) => {
+      let busy = false;
+      root.addEventListener("click", async (e) => {
         e.stopPropagation();
+        if(busy) return;
         const url = getVideoUrl();
-        if (!url) return;
+        if(!url || url.includes(".m3u8")) return say("This video can't be downloaded");
 
-        // Never download HLS manifests (.m3u8) — they aren't video files
-        if (url.includes('.m3u8')) return;
-
+        busy = true;
+        say("Downloading…");
         try {
-          const response = await fetch(url, { mode: 'cors' });
-          if (!response.ok) return;
-          const blob = await response.blob();
-          const blobUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
+          const response = await fetch(url, { mode: "cors" });
+          if(!response.ok) throw new Error(response.status);
+          const blobUrl = URL.createObjectURL(await response.blob());
+          const a = document.createElement("a");
           a.href = blobUrl;
           a.download = `shortxx-video-${Date.now()}.mp4`;
-          a.style.display = 'none';
           document.body.appendChild(a);
           a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(blobUrl);
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
         } catch (err) {
-          // All methods failed — do nothing. Never expose the raw video URL.
+          say("Download failed. Try again.");
+        } finally {
+          busy = false;
         }
       });
 
