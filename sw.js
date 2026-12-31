@@ -1,7 +1,7 @@
 /* Shortxx service worker — app-shell caching only.
  * Video streams (HLS/mp4), Firestore traffic, analytics and ad networks
  * always go straight to the network so playback and data stay fresh. */
-const CACHE = "shortxx-v40";
+const CACHE = "shortxx-v41";
 const SHELL = [
   "/",
   "/index.html",
@@ -77,6 +77,8 @@ function isBypass(url) {
   return (
     // Per-visitor edge APIs must never be cached or served cross-visitor.
     url.includes("/feed.json") || url.includes("/api/") ||
+    // Download proxy: full-size MP4s must never enter the shell cache.
+    url.includes("/dl/fetch?") ||
     url.includes("firestore.googleapis.com") ||
     url.includes("firebaseinstallations.googleapis.com") ||
     url.includes("googletagmanager.com") ||

@@ -454,7 +454,10 @@
         busy = true;
         say("Downloading…");
         try {
-          const response = await fetch(url, { mode: "cors" });
+          // Same-origin Worker proxy: the video host sends no CORS header,
+          // so raw bytes are unreadable from the page (fetch fails). The
+          // Worker re-serves the file with an attachment header.
+          const response = await fetch("/dl/fetch?u=" + encodeURIComponent(url), { mode: "cors" });
           if(!response.ok) throw new Error(response.status);
           const blobUrl = URL.createObjectURL(await response.blob());
           const a = document.createElement("a");

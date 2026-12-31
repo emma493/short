@@ -213,6 +213,54 @@ function notFound() {
   );
 }
 
+// ---------- download proxy (/dl/fetch?u=<mp4 url>) ----------
+// The video host sends no CORS header, so the browser can't read the bytes
+// directly. The Worker fetches server-to-server (no CORS there) and streams
+// the file back same-origin with an attachment header, so the page's existing
+// blob-download flow works unchanged. Allowlisted: only xxxfollow media.
+const DL_HOSTS = new Set(["www.xxxfollow.com", "xxxfollow.com"]);
+
+async function downloadProxy(url, request) {
+  let target;
+  try {
+    target = new URL(url.searchParams.get("u") || "");
+  } catch {
+    return new Response("bad url", { status: 400 });
+  }
+  if (
+    target.protocol !== "https:" ||
+    !DL_HOSTS.has(target.hostname) ||
+    !target.pathname.startsWith("/media/fans/")
+  ) {
+    return new Response("forbidden", { status: 403 });
+  }
+
+  try {
+    const upstream = await fetch(target.toString(), {
+      headers: {
+        "User-Agent":
+          request.headers.get("User-Agent") || "Mozilla/5.0 (compatible; Shortxx/1.0)",
+        ...(request.headers.get("range") ? { Range: request.headers.get("range") } : {}),
+      },
+    });
+    const headers = new Headers({
+      "content-type": upstream.headers.get("content-type") || "video/mp4",
+      "content-disposition":
+        upstream.headers.get("content-disposition") ||
+        'attachment; filename="shortxx-video.mp4"',
+      "access-control-allow-origin": "*",
+      "cache-control": "public, max-age=3600",
+    });
+    for (const h of ["content-length", "content-range", "accept-ranges"]) {
+      const v = upstream.headers.get(h);
+      if (v) headers.set(h, v);
+    }
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch (err) {
+    return new Response("upstream fetch failed", { status: 502 });
+  }
+}
+
 // ---------- router ----------
 export default {
   async fetch(request, env) {
@@ -220,6 +268,10 @@ export default {
     const path = url.pathname;
 
     try {
+      if (path === "/dl/fetch") {
+        return await downloadProxy(url, request);
+      }
+
       if (path.startsWith("/video/")) {
         // /video/{username}/{postId}[-{slug}]
         const parts = path.split("/").filter(Boolean); // ["video", user, id-slug]
