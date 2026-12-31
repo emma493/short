@@ -2,7 +2,7 @@
 // Opens the real /app page on a random 3rd-5th scroll, max 5 times per day.
 'use strict';
 
-import { getAllVideos } from '../../vid.js';
+import { getAllVideos, isScoped } from '../../vid.js';
 
 const STORAGE_KEY = 'gm_app_gate';
 const RESUME_KEY = 'shortxx_pick'; // video to show first when the feed reloads
@@ -27,6 +27,7 @@ function saveState(s) {
 }
 
 export async function init() {
+  if (isScoped()) return;
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return;
 
   const feed = document.querySelector('.snap-feed');

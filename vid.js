@@ -85,7 +85,7 @@ function orderPage(newRaw) {
 /** One raw page via /api/feed (cursor = numeric offset into the pool). */
 async function fetchRawPage(cursor, size) {
   const feed = await getFeed();
-  const lim = Math.min(Math.max(size || 1, 1), MAX_PAGE_SIZE);
+  const lim = scoped ? feed.videos.length : Math.min(Math.max(size || 1, 1), MAX_PAGE_SIZE);
   const start = cursor || 0;
   const end = Math.min(start + lim, feed.videos.length);
   const raw = feed.videos.slice(start, end).map((v) => toVideoObject(v.id, v));
@@ -130,6 +130,7 @@ function applyFeedOrder(list) {
  *  video in the current pool. Never reshuffles mid-cycle (swipe windows are
  *  index-keyed) — only called exactly on wrap. */
 function reshuffleLivePool() {
+  if (scoped) return;
   const base = allRawVideos.length ? applyPreference(allRawVideos) : fetchedVideos;
   fetchedVideos = arrange(unseenFirst(shuffleArray([...(base.length ? base : fetchedVideos)])));
 }
@@ -145,6 +146,38 @@ function shuffleArray(array) {
   return array;
 }
 
+const SCOPE = (() => {
+  try {
+    const p = new URLSearchParams(location.search);
+    const user = (p.get("u") || "").trim();
+    const list = p.get("list");
+    if (!user && !list) return null;
+    return { user, list, videoId: p.get("v") };
+  } catch (e) { return null; }
+})();
+
+let scoped = false;
+export function isScoped() { return scoped; }
+
+/* Returns the videos for this scope, tapped one first, or null. */
+function scopeVideos(feed) {
+  if (!SCOPE) return null;
+  let out = [];
+  if (SCOPE.user) {
+    // Same naming rule as js/profile.js
+    const names = new Map((feed.creators || []).map((c) => [c.id, c.username]));
+    out = feed.videos.filter((v) => (names.get(v.creatorId) || creatorFor(v.id)) === SCOPE.user);
+  } else {
+    let ids = [];
+    try { ids = JSON.parse(sessionStorage.getItem("sx_list")) || []; } catch (e) {}
+    const byId = new Map(feed.videos.map((v) => [v.id, v]));
+    out = ids.map((id) => byId.get(id)).filter(Boolean);
+  }
+  if (!out.length) return null;
+  const i = out.findIndex((v) => v.id === SCOPE.videoId);
+  return i > 0 ? [...out.slice(i), ...out.slice(0, i)] : out;
+}
+
 let feedPromise = null;
 
 function getFeed() {
@@ -152,7 +185,13 @@ function getFeed() {
     if (!r.ok) throw new Error("feed " + r.status);
     return r.json();
   }).then((feed) => {
-    learn(feed.videos);
+    learn(feed.videos); // taste.js needs the whole creator map, scoped or not
+    const own = scopeVideos(feed);
+    scoped = !!own;
+    if (own) {
+      feed.videos = own;
+      return feed;
+    }
     feed.videos = arrange(unseenFirst(shuffleArray(feed.videos)));
     // Resume video (set before opening /app) must be in the first page.
     try {
@@ -332,13 +371,13 @@ export async function loadVideosFromFirestore() {
 
     // Guest feed: fresh random shuffle EVERY visit (no resume).
     allRawVideos = rawVideos;
-    fetchedVideos = applyFeedOrder(rawVideos);
+    fetchedVideos = scoped ? [...rawVideos] : applyFeedOrder(rawVideos);
     currentVideoIndex = 0;
 
     // Discover/Trending grid pick: jump straight to the chosen video.
     try {
       const pick = sessionStorage.getItem("shortxx_pick");
-      if (pick) {
+      if (pick && !scoped) {
         const pi = fetchedVideos.findIndex((v) => v.id === pick);
         if (pi > 0) fetchedVideos.unshift(...fetchedVideos.splice(pi, 1));
         sessionStorage.removeItem("shortxx_pick");

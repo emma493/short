@@ -12,7 +12,7 @@ function showMessage(text) {
 function tile(video) {
   const a = document.createElement("a");
   a.className = "pf-tile";
-  a.href = "/";
+  a.href = "/?u=" + encodeURIComponent(wanted) + "&v=" + encodeURIComponent(video.id);
   a.setAttribute("aria-label", video.caption || "Play video");
   if (video.poster_url) {
     const img = document.createElement("img");
@@ -23,10 +23,6 @@ function tile(video) {
     img.addEventListener("error", () => img.remove());
     a.appendChild(img);
   }
-  // The feed already starts on the video saved under "shortxx_pick".
-  a.addEventListener("click", () => {
-    try { sessionStorage.setItem("shortxx_pick", video.id); } catch (e) {}
-  });
   return a;
 }
 

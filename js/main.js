@@ -93,7 +93,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // that video once the pool loads. Stripped from the URL so the share
     // link itself stays clean.
     const deepVideoId = params.get("v");
-    if (deepVideoId) {
+    if (deepVideoId && !params.has("u") && !params.has("list")) {
       window.shortxxRestoreVideoId = deepVideoId;
       try {
         const u = new URL(location.href);
@@ -103,6 +103,29 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   } catch (e) {
     report("deeplink", e);
+  }
+
+  // Scoped feed (?u= / ?list=): a back button over the top-left corner. The
+  // logo and the disabled "For You" chip move out of the way so nothing sits
+  // underneath it on a narrow phone.
+  const q = new URLSearchParams(location.search);
+  if (q.has("u") || q.has("list")) {
+    const user = q.get("u");
+    const back = document.createElement("button");
+    back.type = "button";
+    back.textContent = user ? "‹ @" + user : "‹ Discover";
+    back.style.cssText = "position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:60;max-width:calc(50vw - 12px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:8px 14px;border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-weight:700";
+    back.addEventListener("click", () => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) history.back();
+      else location.href = user ? "/profile?u=" + encodeURIComponent(user) : "/discover";
+    });
+    document.body.appendChild(back);
+    try {
+      const logo = document.querySelector('a[aria-label="Shortxx home"]');
+      if (logo && logo.parentElement) logo.parentElement.style.display = "none";
+      const chip = document.getElementById("feed-btn");
+      if (chip && chip.closest("div.pointer-events-auto")) chip.closest("div.pointer-events-auto").style.display = "none";
+    } catch (e) {}
   }
 
   // 1. Wire up the UI FIRST so every button is clickable instantly,

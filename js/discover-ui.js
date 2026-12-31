@@ -45,13 +45,13 @@ window.DiscoverUI = {
     $("dc-videos-title").textContent = heading;
     $("dc-videos").replaceChildren(...list.map((v) => {
       const a = el("a", "dc-tile");
-      a.href = "/";
+      a.href = "/?list=discover&v=" + encodeURIComponent(v.id);
       if (v.thumbnail) a.append(image(v.thumbnail));
       const info = el("span");
       info.append(el("i", "", v.title || "Video"), el("small", "", v.creator ? "@" + v.creator : ""));
       a.append(info);
       a.addEventListener("click", () => {
-        try { sessionStorage.setItem("shortxx_pick", v.id); } catch (e) {}
+        try { sessionStorage.setItem("sx_list", JSON.stringify(list.map((x) => x.id))); } catch (e) {}
       });
       return a;
     }));
