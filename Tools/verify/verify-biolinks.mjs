@@ -47,7 +47,7 @@ check("videos.json: NO bio text stored (bio stays null)", bioText === 0, bioText
 const noField = data.creators.filter((c) => c.bioLinks !== undefined && !Array.isArray(c.videoIds)).length;
 const fields = new Set(data.creators.flatMap((c) => Object.keys(c)));
 check("videos.json: creator schema has bioLinks, no surprise fields",
-  fields.has("bioLinks") && [...fields].every((f) => ["id","username","avatarUrl","bio","followers","following","likesTotal","category","is_active","created_at","bioLinks"].includes(f)),
+  fields.has("bioLinks") && [...fields].every((f) => ["id","username","avatarUrl","bannerUrl","bio","followers","following","likesTotal","category","is_active","created_at","bioLinks"].includes(f)),
   [...fields].join(","));
 const sampleV = data.videos[0];
 check("videos.json: video records intact", sampleV.id && sampleV.direct_url && sampleV.caption !== undefined,
