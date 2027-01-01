@@ -40,7 +40,19 @@ check("worker.js FOOT: static tag exactly once", count(footLine, TAG) === 1, cou
 const notFoundLine = worker.split("\n").find((l) => l.includes("Video not found")) || "";
 check("worker.js inline 404: NO social bar", count(notFoundLine, "carwheelcn") === 0, "clean");
 const footUses = worker.split("\n").filter((l) => /^\s+FOOT\s*$/.test(l)).length;
-check("worker.js: videoPage + listingPage use FOOT", footUses === 2, footUses + " builders concatenate FOOT");
+// every SEO page builder must end with the shared FOOT (social bar lives there)
+const SEO_BUILDERS = ["videoPage", "listingPage", "profilePage", "searchPage"];
+for (const fn of SEO_BUILDERS) {
+  const start = worker.indexOf("function " + fn + "(");
+  const next = worker.indexOf("\nfunction ", start + 1);
+  const body = start === -1 ? "" : worker.slice(start, next === -1 ? worker.length : next);
+  check("worker.js: " + fn + " uses FOOT", /^\s+FOOT\s*$/m.test(body), start === -1 ? "builder not found" : "FOOT present");
+}
+check(
+  "worker.js: FOOT used by all SEO builders (and nothing else)",
+  footUses === SEO_BUILDERS.length,
+  footUses + " bare FOOT lines, expected " + SEO_BUILDERS.length
+);
 
 // --- 3. pages that MUST NOT have ads ---
 for (const p of ["app.html", "404.html", "files/download-3d.html"]) {

@@ -39,7 +39,7 @@ console.log("missing thumbnail/title/desc:", missingThumb, missingTitle, missing
 // page sitemaps untouched (sitemap.xml is the index; children carry no video blocks)
 const idxText = readFileSync(ROOT + "sitemap.xml", "utf8");
 const isIndex = idxText.includes("<sitemapindex") && idxText.trim().endsWith("</sitemapindex>");
-const CHILDREN = ["sitemap-pages.xml", "sitemap-categories.xml", "sitemap-tags.xml", "sitemap-users.xml", "sitemap-searches.xml"];
+const CHILDREN = ["sitemap-pages.xml", "sitemap-categories.xml", "sitemap-tags.xml", "sitemap-users.xml", "sitemap-searches.xml", "sitemap-locales.xml"];
 let childVideoBlocks = 0, childUrls = 0;
 for (const f of CHILDREN) {
   const c = readFileSync(ROOT + f, "utf8");

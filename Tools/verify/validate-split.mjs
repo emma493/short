@@ -11,6 +11,7 @@ const CHILDREN = [
   "sitemap-tags.xml",
   "sitemap-users.xml",
   "sitemap-searches.xml",
+  "sitemap-locales.xml",
   "sitemap-videos.xml",
 ];
 
@@ -38,7 +39,9 @@ function checkUrlset(file, expectVideo) {
   const byType = {};
   for (const l of locs) {
     const p = l.replace(SITE, "");
-    const k = p.startsWith("/video/")
+    const k = /^\/(es|pt|fr|ar)\//.test(p)
+      ? "locale"
+      : p.startsWith("/video/")
       ? "video"
       : p.startsWith("/tag/")
       ? "tag"

@@ -30,7 +30,10 @@ Everything downstream is **generated** from it:
 | `sitemap-tags.xml` | `scripts/build-seo.mjs` | `/tag/*` (tags with ≥2 videos) |
 | `sitemap-users.xml` | `scripts/build-seo.mjs` | `/@creator` profile landing pages (≥3 videos) |
 | `sitemap-searches.xml` | `scripts/build-seo.mjs` | `/search/{query}` landing pages (tags with ≥20 videos) |
+| `sitemap-locales.xml` | `scripts/build-seo.mjs` | hreflang variants `/es\|pt\|fr\|ar/{tag,category}/*` |
 | `sitemap-videos.xml` | `scripts/build-seo.mjs` | one entry per video, Google video sitemap tags |
+| `llms.txt`, `llms-full.txt` | `scripts/build-seo.mjs` | AI-crawler landing pages |
+| `feed.xml`, `rss.xml` | `scripts/build-seo.mjs` | Atom + RSS 2.0, latest 50 videos |
 
 Current size: **3,557 videos / 821 creators** (submit `sitemap.xml` — the index —
 in Google Search Console; it discovers the children).
@@ -72,8 +75,9 @@ URLs vs direct MP4s vs a sitemap), so confirm the sequence before running.
    videos, and **rebuilds the creators list from usernames actually in use** —
    this is how new creators appear automatically.
 
-6. **`npm run build`** — regenerates `feed.json`, `seo-index.json` and the seven
-   sitemap files (`sitemap.xml` index + six children). Always run; always must be green.
+6. **`npm run build`** — regenerates `feed.json`, `seo-index.json`, the eight
+   sitemap files (`sitemap.xml` index + seven children), `llms.txt`,
+   `llms-full.txt`, `feed.xml` and `rss.xml`. Always run; always must be green.
 
 7. **Verify** (see `verify.md`):
    - counts: videos/creators match between `videos.json` and `feed.json`
@@ -86,7 +90,7 @@ URLs vs direct MP4s vs a sitemap), so confirm the sequence before running.
 ## After a big batch grows the sitemaps
 
 - Re-submit `sitemap.xml` (the index) in Google Search Console — it discovers the
-   six child sitemaps. It and `sitemap-videos.xml` are advertised in `robots.txt`.
+   seven child sitemaps. It and `sitemap-videos.xml` are advertised in `robots.txt`.
 - If any CSS/JS/HTML changed, bump `CACHE` in `sw.js` (see `build-and-deploy.md`).
 - Nothing goes live without explicit deploy approval.
 

@@ -1,7 +1,233 @@
+# LLMs (for AI crawlers): https://shortxx.live/llms.txt
+# LLMs extended context:  https://shortxx.live/llms-full.txt
+
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Google-Agent
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: ChatGPT-Indexer
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Google-CloudVertexBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: MistralAI-Index
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: meta-externalagent
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: YouBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Kagi-Fetcher
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Kagibot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Diffbot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Diffbot-User
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: AI2Bot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: omgili
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: webzio-extended
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: LinerBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: iAskBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Bytespider
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: SemanticScholarBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: ImagesiftBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Timpibot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: PanguBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Content-Signal: ai-train=no, search=yes, ai-input=yes
 
 Sitemap: https://shortxx.live/sitemap.xml
 Sitemap: https://shortxx.live/sitemap-videos.xml

@@ -10,17 +10,24 @@ npm run build        # = node scripts/build-feed.mjs && node scripts/build-seo.m
 |---|---|---|
 | `feed.json` | what the site fetches (`videos` + `creators`, incl. `avatarUrl`) | `videos.json` |
 | `seo-index.json` | compact index the Worker reads for `/video/*`, `/category/*`, `/tag/*`, `/@user`, `/search/*` | `videos.json` |
-| `sitemap.xml` | sitemap **index** pointing at the six child sitemaps below | `videos.json` |
+| `sitemap.xml` | sitemap **index** pointing at the seven child sitemaps below | `videos.json` |
 | `sitemap-pages.xml` | home + app | `videos.json` |
 | `sitemap-categories.xml` | `/category/*` | `videos.json` |
 | `sitemap-tags.xml` | `/tag/*` (tags with ≥2 videos) | `videos.json` |
 | `sitemap-users.xml` | `/@creator` profile landing pages (creators with ≥3 videos) | `videos.json` |
 | `sitemap-searches.xml` | `/search/{query}` landing pages (tags with ≥20 videos) | `videos.json` |
+| `sitemap-locales.xml` | hreflang variants `/es|pt|fr|ar/{tag,category}/*` | `videos.json` |
 | `sitemap-videos.xml` | one entry per video with Google video sitemap tags | `videos.json` |
+| `llms.txt` / `llms-full.txt` | AI-crawler landing pages (also served by the Worker at `/llms.txt`) | `videos.json` |
+| `feed.xml` / `rss.xml` | Atom + RSS 2.0 feeds of the latest 50 videos (also at `/feed.xml`, `/rss.xml`) | `videos.json` |
 
 `sitemap.xml` (the index) and `sitemap-videos.xml` are advertised in `robots.txt`.
 In Google Search Console submit **`sitemap.xml` only** — the index discovers the
 children. After a growth batch, re-submit it.
+
+`robots.txt` is **per-bot**: ~38 named crawlers each get their own block with
+`Content-Signal: ai-train=no, search=yes, ai-input=yes`, then the two sitemap
+lines. Edit it directly (it is not generated).
 
 > Video sitemap rule learned the hard way: `<video:player_loc>` must **not** equal
 > `<loc>` (Google rejected it). Use `<video:content_loc>` pointing at the real MP4

@@ -18,6 +18,7 @@ const CHILDREN = [
   "sitemap-tags.xml",
   "sitemap-users.xml",
   "sitemap-searches.xml",
+  "sitemap-locales.xml",
   "sitemap-videos.xml",
 ];
 

@@ -109,6 +109,60 @@ if (heavyTag) {
   check("thin search noindex,follow", h.includes('name="robots" content="noindex, follow'));
 }
 
+// --- localized tag page (hreflang variant) ---
+{
+  const r = await hit("/es/tag/" + someTag);
+  const h = await r.text();
+  check("es tag page 200", r.status === 200, r.status + "");
+  check("es tag page html lang=es", h.includes('<html lang="es"'));
+  check("es tag page canonical is locale URL", h.includes('rel="canonical" href="https://shortxx.live/es/tag/' + someTag + '"'));
+  check("es tag page has hreflang alternates", h.includes('hreflang="pt"') && h.includes('hreflang="x-default"'));
+  check("es tag page CollectionPage", h.includes('"CollectionPage"'));
+}
+{
+  const r = await hit("/ar/tag/" + someTag);
+  const h = await r.text();
+  check("ar tag page 200 + rtl", r.status === 200 && h.includes('<html lang="ar" dir="rtl"'), r.status + "");
+}
+{
+  const r = await hit("/xx/tag/" + someTag);
+  check("unknown locale falls through to assets 404", r.status === 404, r.status + "");
+}
+// en tag page must carry reciprocal hreflang
+{
+  const r = await hit("/tag/" + someTag);
+  const h = await r.text();
+  check("en tag page reciprocal hreflang", h.includes('hreflang="es"') && h.includes('hreflang="x-default"'));
+}
+
+{
+  const r = await hit("/es/category/girls");
+  const h = await r.text();
+  check("es category page 200", r.status === 200, r.status + "");
+  check("es category canonical locale URL", h.includes('rel="canonical" href="https://shortxx.live/es/category/girls"'));
+}
+
+// --- oEmbed ---
+{
+  const url = "https://shortxx.live/video/" + someVideo.u + "/" + someVideo.p + (someVideo.s ? "-" + someVideo.s : "");
+  const r = await hit("/oembed?url=" + encodeURIComponent(url));
+  const j = await r.json();
+  check("oembed 200", r.status === 200, r.status + "");
+  check("oembed type video + html", j.type === "video" && typeof j.html === "string" && j.html.includes("<iframe"), j.type + "");
+  check("oembed CORS header", r.headers.get("access-control-allow-origin") === "*");
+  check("video page links oembed", (await (await hit("/video/" + someVideo.u + "/" + someVideo.p + (someVideo.s ? "-" + someVideo.s : ""))).text()).includes('type="application/json+oembed"'));
+}
+{
+  const r = await hit("/oembed?url=" + encodeURIComponent("https://evil.example.com/video/a/1-x"));
+  check("oembed foreign origin 403", r.status === 403, r.status + "");
+}
+
+// --- feeds referenced from SSR pages ---
+{
+  const h = await (await hit("/tag/" + someTag)).text();
+  check("SSR pages link feed.xml + rss.xml", h.includes('type="application/atom+xml"') && h.includes('type="application/rss+xml"'));
+}
+
 // --- 404s ---
 {
   const r = await hit("/tag/definitely-not-a-tag");

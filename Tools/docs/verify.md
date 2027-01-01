@@ -54,9 +54,18 @@ Run after any creator-data change: `node scripts/fetch-avatars.mjs` → `node To
 
 | Script | Asserts |
 |---|---|
-| `validate-split.mjs` | `sitemap.xml` = index of six child sitemaps, each child a clean urlset, `/video/*` urls only in `sitemap-videos.xml`, counts match `seo-index.json` |
+| `validate-split.mjs` | `sitemap.xml` = index of seven child sitemaps, each child a clean urlset, `/video/*` urls only in `sitemap-videos.xml`, counts match `seo-index.json` |
 | `validate-content-loc.mjs` | every video entry carries `video:content_loc` pointing at the real MP4 (`direct_url`), and no `player_loc` duplicate of `<loc>` (the error Google rejected) |
 | `diag-video-sitemap.mjs` | diagnostic: can a normal UA and a Googlebot UA fetch a video page, and the MP4 it points at? |
+
+## Worker route tests (local, no network)
+
+| Script | Asserts |
+|---|---|
+| `Tools/testing/test-worker-routes.mjs` | `/video/*` (VideoObject + `/@` link), `/tag/*` (CollectionPage + related chips), `/@user` profiles (ProfilePage/Person, case-insensitive, 404), `/search/*` (exact tag 301s to `/tag/`, heavy query indexable, thin query `noindex,follow`), `/{es,pt,fr,ar}/tag/*` + `/category/*` locale pages (lang/dir/canonical/hreflang), `/oembed` (video card JSON, CORS, foreign origin 403), SSR pages link `feed.xml` + `rss.xml`, unknown tag/video 404 |
+
+Run: `node Tools/testing/test-worker-routes.mjs` (37 assertions). Loads `worker.js`
+through a temp `.mjs` copy and a mocked `ASSETS` binding — no Cloudflare, no network.
 
 ## Live checks (fetch only, no writes)
 
@@ -96,6 +105,7 @@ re-inject on scroll/click, never duplicate).
 npm run build                          # must be green
 node Tools/verify/validate-split.mjs
 node Tools/verify/validate-content-loc.mjs
+node Tools/testing/test-worker-routes.mjs   # if worker.js changed
 node Tools/verify/verify-profile.mjs   # whichever MD files were executed
 node Tools/verify/verify-discover.mjs
 node Tools/verify/verify-avatars.mjs   # if creator data changed

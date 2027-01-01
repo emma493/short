@@ -46,9 +46,16 @@ const esc = (s) =>
 
 const videoPath = (v) => "/video/" + v.u + "/" + v.p + (v.s ? "-" + v.s : "");
 
-function head({ title, description, canonical, image, jsonLd, robots = "index, follow, max-image-preview:large, max-video-preview:-1" }) {
+function head({ title, description, canonical, image, jsonLd, robots = "index, follow, max-image-preview:large, max-video-preview:-1", lang = "en", dir = "", hreflangs = null, oembed = false }) {
+  const hreflangHtml = hreflangs
+    ? hreflangs.map((h) => `<link rel="alternate" hreflang="${h.lang}" href="${esc(h.href)}">`).join("") +
+      `<link rel="alternate" hreflang="x-default" href="${esc(hreflangs.find((h) => h.lang === "en") ? hreflangs.find((h) => h.lang === "en").href : hreflangs[0].href)}">`
+    : "";
+  const oembedHtml = oembed
+    ? `<link rel="alternate" type="application/json+oembed" href="${esc(SITE + "/oembed?url=" + encodeURIComponent(canonical))}" title="${esc(title)}">`
+    : "";
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}"${dir ? ` dir="${dir}"` : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -57,6 +64,10 @@ function head({ title, description, canonical, image, jsonLd, robots = "index, f
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
+<link rel="alternate" type="application/atom+xml" title="Shortxx - latest videos" href="${SITE}/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Shortxx - latest videos (RSS)" href="${SITE}/rss.xml">
+${hreflangHtml}
+${oembedHtml}
 <meta property="og:type" content="video.other">
 <meta property="og:site_name" content="Shortxx">
 <meta property="og:title" content="${esc(title)}">
@@ -152,7 +163,7 @@ function videoPage(v, idx) {
     .join("");
 
   return (
-    head({ title, description, canonical, image: v.img, jsonLd }) +
+    head({ title, description, canonical, image: v.img, jsonLd, oembed: true }) +
     `<main class="wrap">
 <video class="player" controls playsinline preload="metadata" poster="${esc(v.img)}" src="${esc(v.src)}"></video>
 <h1>${esc(v.t)}</h1>
@@ -164,13 +175,68 @@ ${related.length ? `<h2>More from ${esc(v.u)}</h2><div class="grid">${cards}</di
   );
 }
 
-function listingPage(name, list, basePath) {
-  const canonical = SITE + basePath + name;
+// ---------- localized listing pages (hreflang variants of /tag/* + /category/*) ----------
+// Meta and chrome are translated; video titles stay in their source language
+// (same approach xxxfollow uses for its localized sitemaps).
+const LOCALES = {
+  en: {
+    lang: "en",
+    dir: "",
+    title: (cap) => `${cap} Videos - Newest & Trending Shorts | Shortxx`,
+    desc: (n, pretty) => `Watch ${n} ${pretty} short videos on Shortxx - free swipeable clips, updated daily. Browse the newest and most viewed ${pretty} videos.`,
+    h1: (cap) => `${cap} Videos`,
+    meta: (n, pretty) => `${n} videos · ${pretty} shorts, updated daily`,
+  },
+  es: {
+    lang: "es",
+    dir: "",
+    title: (cap) => `${cap} Videos - Los Más Nuevos y en Tendencia | Shortxx`,
+    desc: (n, pretty) => `Mira ${n} videos cortos de ${pretty} en Shortxx - clips gratuitos para deslizar, actualizados cada día. Explora los ${pretty} más nuevos y más vistos.`,
+    h1: (cap) => `${cap} Videos`,
+    meta: (n, pretty) => `${n} videos · clips de ${pretty}, actualizados a diario`,
+  },
+  pt: {
+    lang: "pt",
+    dir: "",
+    title: (cap) => `${cap} Videos - Os Mais Novos e em Alta | Shortxx`,
+    desc: (n, pretty) => `Assista ${n} vídeos curtos de ${pretty} no Shortxx - clipes grátis para deslizar, atualizados diariamente. Veja os ${pretty} mais novos e mais vistos.`,
+    h1: (cap) => `${cap} Vídeos`,
+    meta: (n, pretty) => `${n} vídeos · clipes de ${pretty}, atualizados diariamente`,
+  },
+  fr: {
+    lang: "fr",
+    dir: "",
+    title: (cap) => `${cap} Videos - Les Plus Récents et Tendances | Shortxx`,
+    desc: (n, pretty) => `Regardez ${n} vidéos courtes ${pretty} sur Shortxx - clips gratuits à faire défiler, mis à jour chaque jour. Découvrez les ${pretty} les plus récents et les plus vus.`,
+    h1: (cap) => `${cap} Vidéos`,
+    meta: (n, pretty) => `${n} vidéos · clips ${pretty}, mis à jour quotidiennement`,
+  },
+  ar: {
+    lang: "ar",
+    dir: "rtl",
+    title: (cap) => `فيديوهات ${cap} - الأحدث والرائجة | Shortxx`,
+    desc: (n, pretty) => `شاهد ${n} فيديو قصير من ${pretty} على Shortxx - مقاطع مجانية بالسحب، تُحدَّث يوميًا. تصفّح أحدث فيديوهات ${pretty} والأكثر مشاهدة.`,
+    h1: (cap) => `فيديوهات ${cap}`,
+    meta: (n, pretty) => `${n} فيديو · مقاطع ${pretty}، تُحدَّث يوميًا`,
+  },
+};
+const LOCALE_IDS = Object.keys(LOCALES);
+
+function hreflangSet(canonicalBase) {
+  // canonicalBase = e.g. "/tag/amateur"; every locale variant + en + x-default
+  return LOCALE_IDS.map((loc) => ({
+    lang: loc,
+    href: loc === "en" ? SITE + canonicalBase : SITE + "/" + loc + canonicalBase,
+  }));
+}
+
+function listingPage(name, list, basePath, loc = "en") {
+  const L = LOCALES[loc] || LOCALES.en;
+  const canonical = (loc === "en" ? SITE : SITE + "/" + loc) + basePath + name;
   const pretty = name.replace(/-/g, " ");
   const cap = pretty.charAt(0).toUpperCase() + pretty.slice(1);
-  const title = cap + " Videos - Newest & Trending Shorts | Shortxx";
-  const description =
-    "Watch " + list.length + " " + pretty + " short videos on Shortxx - free swipeable clips, updated daily. Browse the newest and most viewed " + pretty + " videos.";
+  const title = L.title(cap, list.length, pretty);
+  const description = L.desc(list.length, pretty);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -217,10 +283,19 @@ function listingPage(name, list, basePath) {
     : "";
 
   return (
-    head({ title, description, canonical, image: list[0] ? list[0].img : SITE + "/logo.png", jsonLd }) +
+    head({
+      title,
+      description,
+      canonical,
+      image: list[0] ? list[0].img : SITE + "/logo.png",
+      jsonLd,
+      lang: L.lang,
+      dir: L.dir,
+      hreflangs: hreflangSet(basePath + name),
+    }) +
     `<main class="wrap">
-<h1>${esc(cap)} Videos</h1>
-<p class="meta">${list.length} videos &middot; ${esc(pretty)} shorts, updated daily</p>
+<h1>${esc(L.h1(cap))}</h1>
+<p class="meta">${esc(L.meta(list.length, pretty))}</p>
 <div class="grid">${cards}</div>
 ${relHtml}
 </main>` +
@@ -436,6 +511,56 @@ async function downloadProxy(url, request) {
   }
 }
 
+// ---------- oEmbed (/oembed?url=<canonical video url>) ----------
+// Lets any site embed a Shortxx video with a proper card; every embed is a
+// potential backlink. Spec: https://oembed.com/
+const jsonRes = (obj, status = 200, headers = {}) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", ...headers },
+  });
+
+async function oembedEndpoint(url, request, env) {
+  const target = url.searchParams.get("url") || "";
+  let parsed;
+  try {
+    parsed = new URL(target);
+  } catch {
+    return jsonRes({ error: "bad url" }, 400);
+  }
+  if (parsed.origin !== SITE) return jsonRes({ error: "url not on " + SITE }, 403);
+
+  // /video/{username}/{postId}[-{slug}]
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  if (parts[0] !== "video" || parts.length !== 3) return jsonRes({ error: "not a video url" }, 404);
+  const dash = parts[2].indexOf("-");
+  const postId = dash === -1 ? parts[2] : parts[2].slice(0, dash);
+
+  const idx = await loadIndex(request, env);
+  const v = idx.byKey.get(decodeURIComponent(parts[1]) + "/" + postId);
+  if (!v) return jsonRes({ error: "video not found" }, 404);
+
+  const canonical = SITE + videoPath(v);
+  return jsonRes(
+    {
+      version: "1.0",
+      type: "video",
+      provider_name: "Shortxx",
+      provider_url: SITE,
+      title: v.t,
+      description: v.t + " - watch on Shortxx",
+      thumbnail_url: v.img,
+      thumbnail_width: 720,
+      thumbnail_height: 1280,
+      width: 720,
+      height: 1280,
+      html: `<iframe src="${esc(canonical)}" width="720" height="1280" frameborder="0" allowfullscreen scrolling="no" title="${esc(v.t)}"></iframe>`,
+    },
+    200,
+    { "cache-control": PAGE_CACHE }
+  );
+}
+
 // ---------- router ----------
 export default {
   async fetch(request, env) {
@@ -445,6 +570,24 @@ export default {
     try {
       if (path === "/dl/fetch") {
         return await downloadProxy(url, request);
+      }
+
+      if (path === "/oembed") {
+        return await oembedEndpoint(url, request, env);
+      }
+
+      // localized tag/category pages: /es/tag/*, /pt/category/*, ...
+      const locMatch = path.match(/^\/(es|pt|fr|ar)\/(tag|category)\/([^/]+)\/?$/);
+      if (locMatch) {
+        const [, loc, type, rawName] = locMatch;
+        const name = decodeURIComponent(rawName).toLowerCase();
+        if (!name) return notFound();
+        const idx = await loadIndex(request, env);
+        const list = type === "tag" ? idx.byTag.get(name) : idx.byCat.get(name);
+        if (!list || !list.length) return notFound();
+        return new Response(listingPage(name, list, type === "tag" ? "/tag/" : "/category/", loc), {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
+        });
       }
 
       if (path.startsWith("/video/")) {

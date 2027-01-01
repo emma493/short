@@ -1,0 +1,85 @@
+# Shortxx
+
+> Shortxx is a free short-video platform with a swipe feed for phones and tablets. Watch trending short clips daily - no app, no paywall. Adult content, 18+.
+
+## Quick Facts
+- 3557 free short videos
+- 821 creators
+- 399 active tags and 1 category
+- 100% free - no subscriptions, no paywalls
+- Progressive Web App - works in any browser, add to home screen
+- Last updated: 2027-01-01
+
+## Content Types
+- Short videos in a TikTok-style swipe feed
+- Creator profiles with video collections
+- Tag-organized video pages (top tags below)
+- Category-organized video pages
+- Search landing pages for popular queries
+
+## URL Structure
+- [Homepage](https://shortxx.live/)
+- [Creator profiles](https://shortxx.live/@{username} - e.g. https://shortxx.live/@anniemartinezz)
+- [Video pages](https://shortxx.live/video/{username}/{postId}-{slug})
+- [Tag pages](https://shortxx.live/tag/{slug})
+- [Category pages](https://shortxx.live/category/{name})
+- [Search landing pages](https://shortxx.live/search/{query}-videos)
+
+## Popular Tags
+- [shower (1285)](https://shortxx.live/tag/shower)
+- [latina (566)](https://shortxx.live/tag/latina)
+- [bigass (493)](https://shortxx.live/tag/bigass)
+- [bigtits (388)](https://shortxx.live/tag/bigtits)
+- [ass (331)](https://shortxx.live/tag/ass)
+- [amateur (317)](https://shortxx.live/tag/amateur)
+- [pussy (299)](https://shortxx.live/tag/pussy)
+- [wetpussy (273)](https://shortxx.live/tag/wetpussy)
+- [tease (257)](https://shortxx.live/tag/tease)
+- [sexy (254)](https://shortxx.live/tag/sexy)
+- [tits (217)](https://shortxx.live/tag/tits)
+- [milf (175)](https://shortxx.live/tag/milf)
+- [dildo (167)](https://shortxx.live/tag/dildo)
+- [boobs (166)](https://shortxx.live/tag/boobs)
+- [anal (144)](https://shortxx.live/tag/anal)
+- [tattoo (136)](https://shortxx.live/tag/tattoo)
+- [blonde (133)](https://shortxx.live/tag/blonde)
+- [smalltits (132)](https://shortxx.live/tag/smalltits)
+- [hot (129)](https://shortxx.live/tag/hot)
+- [teen-18 (111)](https://shortxx.live/tag/teen-18)
+- [petite (111)](https://shortxx.live/tag/petite)
+- [public (110)](https://shortxx.live/tag/public)
+- [stepmom (107)](https://shortxx.live/tag/stepmom)
+- [lingerie (102)](https://shortxx.live/tag/lingerie)
+- [masturbation (101)](https://shortxx.live/tag/masturbation)
+- [camsoda (93)](https://shortxx.live/tag/camsoda)
+- [bigboobs (87)](https://shortxx.live/tag/bigboobs)
+- [cosplay (87)](https://shortxx.live/tag/cosplay)
+- [solo (86)](https://shortxx.live/tag/solo)
+- [twerk (80)](https://shortxx.live/tag/twerk)
+- [pawg (74)](https://shortxx.live/tag/pawg)
+- [porn (70)](https://shortxx.live/tag/porn)
+- [squirt (65)](https://shortxx.live/tag/squirt)
+- [brunette (62)](https://shortxx.live/tag/brunette)
+- [naked (59)](https://shortxx.live/tag/naked)
+- [ebony (56)](https://shortxx.live/tag/ebony)
+- [tiktok (55)](https://shortxx.live/tag/tiktok)
+- [nude (51)](https://shortxx.live/tag/nude)
+- [fuckpussy (48)](https://shortxx.live/tag/fuckpussy)
+- [sex (45)](https://shortxx.live/tag/sex)
+
+## FAQ
+### What is Shortxx?
+Shortxx is a free short-video platform: swipe through trending clips optimized for phones and tablets. 3557 videos from 821 creators, all free.
+
+### Is Shortxx free?
+Yes, 100% free with no subscriptions, paywalls, or hidden fees.
+
+### Do I need to download an app?
+No app needed. Shortxx works in any browser as a Progressive Web App - add it to your home screen for instant access.
+
+### How do I watch a specific video?
+Every video has a permanent page: https://shortxx.live/video/{username}/{postId}. Creator collections live at https://shortxx.live/@{username}.
+
+## Structured Data
+All pages include JSON-LD structured data (VideoObject, CollectionPage, ProfilePage, Person, WebSite, BreadcrumbList).
+- [Sitemap](https://shortxx.live/sitemap.xml)
