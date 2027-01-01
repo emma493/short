@@ -54,7 +54,7 @@ Run after any creator-data change: `node scripts/fetch-avatars.mjs` → `node To
 
 | Script | Asserts |
 |---|---|
-| `validate-split.mjs` | `sitemap.xml` = pages only, `sitemap-videos.xml` = one entry per video, counts match `videos.json` |
+| `validate-split.mjs` | `sitemap.xml` = index of six child sitemaps, each child a clean urlset, `/video/*` urls only in `sitemap-videos.xml`, counts match `seo-index.json` |
 | `validate-content-loc.mjs` | every video entry carries `video:content_loc` pointing at the real MP4 (`direct_url`), and no `player_loc` duplicate of `<loc>` (the error Google rejected) |
 | `diag-video-sitemap.mjs` | diagnostic: can a normal UA and a Googlebot UA fetch a video page, and the MP4 it points at? |
 
@@ -62,7 +62,7 @@ Run after any creator-data change: `node scripts/fetch-avatars.mjs` → `node To
 
 | Script | Asserts |
 |---|---|
-| `verify-split-live.mjs` | the split sitemaps on `shortxx.live` serve correctly |
+| `verify-split-live.mjs` | the sitemap index + child sitemaps on `shortxx.live` serve correctly (incl. sampled profile/search pages) |
 | `verify-content-loc-live.mjs` | the deployed `content_loc` fix is present and correct |
 
 ## Ad placement

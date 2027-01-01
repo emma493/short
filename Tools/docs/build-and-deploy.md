@@ -9,13 +9,18 @@ npm run build        # = node scripts/build-feed.mjs && node scripts/build-seo.m
 | Output | Contents | Source |
 |---|---|---|
 | `feed.json` | what the site fetches (`videos` + `creators`, incl. `avatarUrl`) | `videos.json` |
-| `seo-index.json` | compact index the Worker reads for `/video/*`, `/category/*` | `videos.json` |
-| `sitemap.xml` | page URLs only — **no video tags** (Google rejects duplicates) | `videos.json` |
+| `seo-index.json` | compact index the Worker reads for `/video/*`, `/category/*`, `/tag/*`, `/@user`, `/search/*` | `videos.json` |
+| `sitemap.xml` | sitemap **index** pointing at the six child sitemaps below | `videos.json` |
+| `sitemap-pages.xml` | home + app | `videos.json` |
+| `sitemap-categories.xml` | `/category/*` | `videos.json` |
+| `sitemap-tags.xml` | `/tag/*` (tags with ≥2 videos) | `videos.json` |
+| `sitemap-users.xml` | `/@creator` profile landing pages (creators with ≥3 videos) | `videos.json` |
+| `sitemap-searches.xml` | `/search/{query}` landing pages (tags with ≥20 videos) | `videos.json` |
 | `sitemap-videos.xml` | one entry per video with Google video sitemap tags | `videos.json` |
 
-Both sitemaps are advertised in `robots.txt` and are **Success** in Google Search
-Console (226 pages / 3,557 videos at last check). After a growth batch, re-submit
-both in GSC.
+`sitemap.xml` (the index) and `sitemap-videos.xml` are advertised in `robots.txt`.
+In Google Search Console submit **`sitemap.xml` only** — the index discovers the
+children. After a growth batch, re-submit it.
 
 > Video sitemap rule learned the hard way: `<video:player_loc>` must **not** equal
 > `<loc>` (Google rejected it). Use `<video:content_loc>` pointing at the real MP4

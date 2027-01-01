@@ -36,10 +36,17 @@ for (const { body } of blocks) {
 }
 console.log("missing thumbnail/title/desc:", missingThumb, missingTitle, missingDesc);
 
-// pages sitemap untouched
-const p = readFileSync(ROOT + "sitemap.xml", "utf8");
-const pLocs = [...p.matchAll(/<loc>([^<]+)<\/loc>/g)];
-console.log("sitemap.xml urls:", pLocs.length, "| video blocks:", (p.match(/<video:video>/g) || []).length);
+// page sitemaps untouched (sitemap.xml is the index; children carry no video blocks)
+const idxText = readFileSync(ROOT + "sitemap.xml", "utf8");
+const isIndex = idxText.includes("<sitemapindex") && idxText.trim().endsWith("</sitemapindex>");
+const CHILDREN = ["sitemap-pages.xml", "sitemap-categories.xml", "sitemap-tags.xml", "sitemap-users.xml", "sitemap-searches.xml"];
+let childVideoBlocks = 0, childUrls = 0;
+for (const f of CHILDREN) {
+  const c = readFileSync(ROOT + f, "utf8");
+  childVideoBlocks += (c.match(/<video:video>/g) || []).length;
+  childUrls += [...c.matchAll(/<loc>([^<]+)<\/loc>/g)].length;
+}
+console.log("sitemap.xml is index:", isIndex, "| child page urls:", childUrls, "| video blocks in children:", childVideoBlocks);
 
 // spot-check 6 content_loc urls actually serve video/mp4 (googlebot UA)
 console.log("\nspot-check content_loc files:");
@@ -62,7 +69,7 @@ for (const u of picks) {
 
 const pass = problems.length === 0 && playerLocs === 0 && sameAsLoc === 0 && notMp4 === 0 &&
   missingThumb === 0 && missingTitle === 0 && missingDesc === 0 &&
-  pLocs.length === 226 && (p.match(/<video:video>/g) || []).length === 0 && ok === picks.length;
+  isIndex && childVideoBlocks === 0 && ok === picks.length;
 console.log("\n---");
 if (problems.length) console.log("problems:", problems.slice(0, 5));
 console.log("content_loc reachable:", ok + "/" + picks.length);

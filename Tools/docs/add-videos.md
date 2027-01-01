@@ -23,12 +23,17 @@ Everything downstream is **generated** from it:
 | Output | Produced by | Notes |
 |---|---|---|
 | `feed.json` | `scripts/build-feed.mjs` | what the website fetches (network-bypassed by the service worker) |
-| `seo-index.json` | `scripts/build-seo.mjs` | compact index the Worker reads for `/video/*`, `/category/*` |
-| `sitemap.xml` | `scripts/build-seo.mjs` | page URLs only (no video tags) |
+| `seo-index.json` | `scripts/build-seo.mjs` | compact index the Worker reads for `/video/*`, `/category/*`, `/tag/*`, `/@user`, `/search/*` |
+| `sitemap.xml` | `scripts/build-seo.mjs` | sitemap **index** pointing at the child sitemaps below |
+| `sitemap-pages.xml` | `scripts/build-seo.mjs` | home + app |
+| `sitemap-categories.xml` | `scripts/build-seo.mjs` | `/category/*` |
+| `sitemap-tags.xml` | `scripts/build-seo.mjs` | `/tag/*` (tags with ≥2 videos) |
+| `sitemap-users.xml` | `scripts/build-seo.mjs` | `/@creator` profile landing pages (≥3 videos) |
+| `sitemap-searches.xml` | `scripts/build-seo.mjs` | `/search/{query}` landing pages (tags with ≥20 videos) |
 | `sitemap-videos.xml` | `scripts/build-seo.mjs` | one entry per video, Google video sitemap tags |
 
-Current size: **3,557 videos / 821 creators** (both sitemaps in Google Search
-Console: Success).
+Current size: **3,557 videos / 821 creators** (submit `sitemap.xml` — the index —
+in Google Search Console; it discovers the children).
 
 ## The proven pipeline stages
 
@@ -67,8 +72,8 @@ URLs vs direct MP4s vs a sitemap), so confirm the sequence before running.
    videos, and **rebuilds the creators list from usernames actually in use** —
    this is how new creators appear automatically.
 
-6. **`npm run build`** — regenerates `feed.json`, `seo-index.json`,
-   `sitemap.xml`, `sitemap-videos.xml`. Always run; always must be green.
+6. **`npm run build`** — regenerates `feed.json`, `seo-index.json` and the seven
+   sitemap files (`sitemap.xml` index + six children). Always run; always must be green.
 
 7. **Verify** (see `verify.md`):
    - counts: videos/creators match between `videos.json` and `feed.json`
@@ -80,8 +85,8 @@ URLs vs direct MP4s vs a sitemap), so confirm the sequence before running.
 
 ## After a big batch grows the sitemaps
 
-- Re-submit both sitemaps in Google Search Console (`sitemap.xml`,
-  `sitemap-videos.xml`) — they are already advertised in `robots.txt`.
+- Re-submit `sitemap.xml` (the index) in Google Search Console — it discovers the
+   six child sitemaps. It and `sitemap-videos.xml` are advertised in `robots.txt`.
 - If any CSS/JS/HTML changed, bump `CACHE` in `sw.js` (see `build-and-deploy.md`).
 - Nothing goes live without explicit deploy approval.
 

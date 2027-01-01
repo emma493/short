@@ -1,7 +1,13 @@
 // scripts/build-seo.mjs — generates the SEO data files from videos.json:
-//   seo-index.json  compact index the Worker reads to render /video/* and /category/*
-//   sitemap.xml          page urls only (no video tags)
-//   sitemap-videos.xml   video urls with Google video sitemap tags
+//   seo-index.json        compact index the Worker reads to render /video/*,
+//                         /category/*, /tag/*, /@user and /search/*
+//   sitemap.xml           sitemap INDEX pointing at the children below
+//   sitemap-pages.xml     home + app
+//   sitemap-categories.xml
+//   sitemap-tags.xml
+//   sitemap-users.xml     /@creator profile landing pages
+//   sitemap-searches.xml  /search/{query} landing pages
+//   sitemap-videos.xml    video urls with Google video sitemap tags
 //
 // Run after build-feed.mjs (npm run build).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -74,42 +80,46 @@ const index = {
 writeFileSync("seo-index.json", JSON.stringify(index) + "\n");
 const idxBytes = Buffer.byteLength(JSON.stringify(index));
 
-// --- sitemap.xml ---
+// --- sitemaps ---
 const esc = (s) => String(s)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
-const pageUrls = [];
+const today = new Date().toISOString().slice(0, 10);
 
-pageUrls.push(`  <url>
-    <loc>${SITE}/</loc>
-    <lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>`);
+// one page-type <url> entry; page sitemaps carry a daily-fresh lastmod so
+// Google sees them as maintained (video entries keep their honest upload date)
+const entry = (loc, changefreq, priority, lastmod = today) => `  <url>
+    <loc>${esc(loc)}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`;
 
-pageUrls.push(`  <url>
-    <loc>${SITE}/app</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>`);
+// sitemap-pages.xml: home + app only. Categories, tags, profiles and search
+// landing pages each get their own child sitemap so coverage per type is
+// visible in Search Console and one bad type can't obscure the others.
+const pagesUrls = [
+  entry(SITE + "/", "daily", "1.0"),
+  entry(SITE + "/app", "monthly", "0.5"),
+];
 
-for (const name of categories) {
-  pageUrls.push(`  <url>
-    <loc>${SITE}/category/${esc(name)}</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>`);
-}
+const categoryUrls = categories.map((name) => entry(SITE + "/category/" + name, "daily", "0.8"));
 
-for (const t of tags) {
-  if (t.count < 2) continue; // single-video tags are not worth indexing
-  pageUrls.push(`  <url>
-    <loc>${SITE}/tag/${esc(t.name)}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`);
-}
+// single-video tags are not worth indexing (thin pages)
+const tagUrls = tags
+  .filter((t) => t.count >= 2)
+  .map((t) => entry(SITE + "/tag/" + t.name, "weekly", "0.7"));
+
+// creator profile landing pages: >=3 videos so the page isn't thin
+const userCounts = new Map();
+for (const v of videos) userCounts.set(v.u, (userCounts.get(v.u) || 0) + 1);
+const profileUsers = [...userCounts.entries()].filter(([, n]) => n >= 3);
+const userUrls = profileUsers.map(([u]) => entry(SITE + "/@" + u, "weekly", "0.6"));
+
+// search landing pages for high-volume tags ("/tag/amateur" -> "/search/amateur-videos")
+const searchTags = tags.filter((t) => t.count >= 20);
+const searchUrls = searchTags.map((t) => entry(SITE + "/search/" + t.name + "-videos", "weekly", "0.6"));
 
 // Video pages live ONLY in sitemap-videos.xml, so video-tag problems can
 // never obscure the status of the plain page URLs in Search Console.
@@ -118,8 +128,8 @@ for (const v of videos) {
   const loc = SITE + videoPath(v);
   videoUrls.push(`  <url>
     <loc>${esc(loc)}</loc>
-    ${v.at ? `<lastmod>${v.at}</lastmod>` : ""}
-    <changefreq>yearly</changefreq>
+    <lastmod>${v.at || today}</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.6</priority>
     <video:video>
       <video:thumbnail_loc>${esc(v.img)}</video:thumbnail_loc>
@@ -140,11 +150,35 @@ ${entries.join("\n")}
 </urlset>
 `;
 
-const pagesSitemap = wrap(pageUrls, false);
-const videosSitemap = wrap(videoUrls, true);
-writeFileSync("sitemap.xml", pagesSitemap);
-writeFileSync("sitemap-videos.xml", videosSitemap);
+const sitemapFiles = [
+  ["sitemap-pages.xml", pagesUrls, false],
+  ["sitemap-categories.xml", categoryUrls, false],
+  ["sitemap-tags.xml", tagUrls, false],
+  ["sitemap-users.xml", userUrls, false],
+  ["sitemap-searches.xml", searchUrls, false],
+  ["sitemap-videos.xml", videoUrls, true],
+];
 
-console.log(`seo-index.json: ${videos.length} videos, ${categories.length} categories, ${tags.length} tags, ${(idxBytes / 1024).toFixed(0)} KB`);
-console.log(`sitemap.xml: ${pageUrls.length} page urls (no video tags), ${(Buffer.byteLength(pagesSitemap) / 1024).toFixed(0)} KB`);
-console.log(`sitemap-videos.xml: ${videoUrls.length} video urls, ${(Buffer.byteLength(videosSitemap) / 1048576).toFixed(2)} MB`);
+for (const [file, entries, withVideoNs] of sitemapFiles) {
+  writeFileSync(file, wrap(entries, withVideoNs));
+}
+
+// sitemap.xml is the INDEX (robots.txt keeps pointing at it — Google follows
+// the index to every child file below)
+const indexXml = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex ${URLSET_NS}>
+${sitemapFiles
+  .map(
+    ([file]) => `  <sitemap>
+    <loc>${SITE}/${file}</loc>
+    <lastmod>${today}</lastmod>
+  </sitemap>`
+  )
+  .join("\n")}
+</sitemapindex>
+`;
+writeFileSync("sitemap.xml", indexXml);
+
+console.log(`seo-index.json: ${videos.length} videos, ${categories.length} categories, ${tags.length} tags, ${profileUsers.length} profiles, ${searchUrls.length} searches, ${(idxBytes / 1024).toFixed(0)} KB`);
+for (const [file, entries] of sitemapFiles) console.log(`${file}: ${entries.length} urls`);
+console.log(`sitemap.xml: index of ${sitemapFiles.length} child sitemaps`);

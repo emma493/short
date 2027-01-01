@@ -4,7 +4,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url)).replace(/[\\/]+$/
 // page, and can they fetch the MP4 that page points at?
 import { readFileSync } from "node:fs";
 
-const t = readFileSync(ROOT + "sitemap.xml", "utf8");
+const t = readFileSync(ROOT + "sitemap-videos.xml", "utf8");
 
 const playerLocs = [...t.matchAll(/<video:player_loc>([^<]+)<\/video:player_loc>/g)].map((m) => m[1]);
 const locs = [...t.matchAll(/<loc>(https:\/\/shortxx\.live\/video\/[^<]+)<\/loc>/g)].map((m) => m[1]);

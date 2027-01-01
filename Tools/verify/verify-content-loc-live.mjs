@@ -11,7 +11,8 @@ const t = await r.text();
 check("status 200", r.status === 200, r.status + " " + r.headers.get("content-type"));
 
 const blocks = [...t.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)].map((m) => ({ loc: m[1], body: m[2] }));
-check("3557 url blocks", blocks.length === 3557, blocks.length + "");
+const allLocs = [...t.matchAll(/<loc>([^<]+)<\/loc>/g)].length;
+check("one url block per loc", blocks.length === allLocs, blocks.length + " blocks / " + allLocs + " locs");
 
 let contentLocs = 0, playerLocs = 0, sameAsLoc = 0, notMp4 = 0, missingFields = 0;
 for (const { loc, body } of blocks) {
@@ -23,7 +24,7 @@ for (const { loc, body } of blocks) {
   if (!cl[1].endsWith(".mp4")) notMp4++;
   if (!body.includes("<video:thumbnail_loc>") || !body.includes("<video:title>") || !body.includes("<video:description>")) missingFields++;
 }
-check("content_loc on all entries", contentLocs === 3557, contentLocs + "");
+check("content_loc on all entries", contentLocs === blocks.length, contentLocs + "/" + blocks.length);
 check("player_loc gone", playerLocs === 0, playerLocs + "");
 check("content_loc != loc", sameAsLoc === 0, sameAsLoc + "");
 check("content_loc all .mp4", notMp4 === 0, notMp4 + "");
@@ -46,11 +47,12 @@ for (const u of picks) {
 }
 check("sampled content_loc files serve mp4", okFiles === picks.length, okFiles + "/" + picks.length);
 
-// pages sitemap still clean
+// pages sitemaps still clean (sitemap.xml is now the index)
 const p = await fetch(SITE + "/sitemap.xml", { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(30000) });
 const pt = await p.text();
+const isIndex = p.status === 200 && pt.includes("<sitemapindex") && pt.trim().endsWith("</sitemapindex>");
 const pLocs = [...pt.matchAll(/<loc>([^<]+)<\/loc>/g)];
-check("sitemap.xml still 226 clean urls", p.status === 200 && pLocs.length === 226 && !pt.includes("<video:video>"), p.status + " / " + pLocs.length + " urls / video blocks: " + (pt.match(/<video:video>/g) || []).length);
+check("sitemap.xml is a sitemap index", isIndex, p.status + " / " + pLocs.length + " child entries / video blocks: " + (pt.match(/<video:video>/g) || []).length);
 
 // robots.txt
 const rb = await fetch(SITE + "/robots.txt", { signal: AbortSignal.timeout(30000) });

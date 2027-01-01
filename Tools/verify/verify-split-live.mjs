@@ -1,4 +1,4 @@
-// read-only live verification of the split sitemaps
+// read-only live verification of the sitemap index + child sitemaps
 const SITE = "https://shortxx.live";
 
 async function get(path) {
@@ -12,39 +12,73 @@ function check(name, ok, detail) {
   console.log((ok ? "PASS " : "FAIL ") + name + " | " + detail);
 }
 
-// 1. pages sitemap
-const p = await get("/sitemap.xml");
-const pLocs = [...p.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-check("sitemap.xml status", p.status === 200, p.status + " " + p.type);
-check("sitemap.xml has 226 urls", pLocs.length === 226, pLocs.length + "");
-check("sitemap.xml has 0 video blocks", !p.text.includes("<video:video>"), "video blocks: " + (p.text.match(/<video:video>/g) || []).length);
-check("sitemap.xml closes properly", p.text.trim().endsWith("</urlset>"), p.text.trim().slice(-20));
-check("sitemap.xml no video urls", !pLocs.some((l) => l.includes("/video/")), "video locs: " + pLocs.filter((l) => l.includes("/video/")).length);
+const CHILDREN = [
+  "sitemap-pages.xml",
+  "sitemap-categories.xml",
+  "sitemap-tags.xml",
+  "sitemap-users.xml",
+  "sitemap-searches.xml",
+  "sitemap-videos.xml",
+];
 
-// 2. videos sitemap
-const v = await get("/sitemap-videos.xml");
-const vLocs = [...v.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-const vBlocks = (v.text.match(/<video:video>/g) || []).length;
-check("sitemap-videos.xml status", v.status === 200, v.status + " " + v.type);
-check("sitemap-videos.xml has 3557 urls", vLocs.length === 3557, vLocs.length + "");
-check("sitemap-videos.xml has 3557 video blocks", vBlocks === 3557, vBlocks + "");
-check("sitemap-videos.xml closes properly", v.text.trim().endsWith("</urlset>"), v.text.trim().slice(-20));
-check("sitemap-videos.xml video ns", v.text.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"'), "namespace present");
-check("sitemap-videos.xml all video urls", vLocs.every((l) => l.includes("/video/")), "non-video: " + vLocs.filter((l) => !l.includes("/video/")).length);
+// 1. sitemap.xml must be the index
+const idx = await get("/sitemap.xml");
+const idxLocs = [...idx.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+check("sitemap.xml status", idx.status === 200, idx.status + " " + idx.type);
+check("sitemap.xml is sitemap index", idx.text.includes("<sitemapindex") && idx.text.trim().endsWith("</sitemapindex>"), idx.text.trim().slice(-30));
+check(
+  "sitemap.xml lists all " + CHILDREN.length + " children",
+  CHILDREN.every((f) => idxLocs.includes(SITE + "/" + f)),
+  idxLocs.length + " entries"
+);
 
-// 3. robots.txt
+// 2. every child serves a valid urlset
+const childLocs = {};
+for (const f of CHILDREN) {
+  const c = await get("/" + f);
+  const locs = [...c.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  childLocs[f] = locs;
+  const isUrlset =
+    c.status === 200 &&
+    c.text.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"') &&
+    c.text.trim().endsWith("</urlset>") &&
+    locs.length > 0;
+  check(f + " valid urlset", isUrlset, c.status + " / " + locs.length + " urls");
+}
+
+// 3. videos child: one video block per url, video namespace present
+const vText = (await get("/sitemap-videos.xml")).text;
+const vBlocks = (vText.match(/<video:video>/g) || []).length;
+check("sitemap-videos.xml video blocks == urls", vBlocks === childLocs["sitemap-videos.xml"].length, vBlocks + " blocks");
+check("sitemap-videos.xml video ns", vText.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"'), "namespace present");
+check(
+  "sitemap-videos.xml all video urls",
+  childLocs["sitemap-videos.xml"].every((l) => l.includes("/video/")),
+  "non-video: " + childLocs["sitemap-videos.xml"].filter((l) => !l.includes("/video/")).length
+);
+
+// 4. page children carry no video urls
+const pageChildren = CHILDREN.filter((f) => f !== "sitemap-videos.xml");
+const leaked = pageChildren.flatMap((f) => childLocs[f]).filter((l) => l.includes("/video/"));
+check("no video urls in page sitemaps", leaked.length === 0, "leaked: " + leaked.length);
+
+// 5. robots.txt still advertises the index + videos file
 const r = await get("/robots.txt");
 const sitemapLines = r.text.split("\n").filter((l) => l.startsWith("Sitemap:"));
 check("robots.txt status", r.status === 200, r.status + "");
 check("robots.txt has 2 sitemap lines", sitemapLines.length === 2, JSON.stringify(sitemapLines));
-check("robots.txt lists both files", sitemapLines.some((l) => l.includes("/sitemap.xml")) && sitemapLines.some((l) => l.includes("/sitemap-videos.xml")), "both advertised");
+check(
+  "robots.txt lists both files",
+  sitemapLines.some((l) => l.includes("/sitemap.xml")) && sitemapLines.some((l) => l.includes("/sitemap-videos.xml")),
+  "both advertised"
+);
 
-// 4. sampled video urls from the videos sitemap still serve pages
-const sample = vLocs.filter((_, i) => i % 700 === 0).slice(0, 5);
+// 6. sampled video urls still serve pages
+const sample = childLocs["sitemap-videos.xml"].filter((_, i) => i % 700 === 0).slice(0, 5);
 let okCount = 0;
 for (const u of sample) {
   try {
-    const rr = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
+    const rr = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }, signal: AbortSignal.timeout(20000) });
     const h = await rr.text();
     const good = rr.status === 200 && h.includes("VideoObject");
     if (good) okCount++;
@@ -55,12 +89,36 @@ for (const u of sample) {
 }
 check("sampled video pages serve VideoObject", okCount === sample.length, okCount + "/" + sample.length);
 
-// 5. a sampled page url from the pages sitemap
-const tagUrl = pLocs.find((l) => l.includes("/tag/"));
-const tr = await fetch(tagUrl, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
-check("sampled tag page from pages sitemap", tr.status === 200, tr.status + " " + tagUrl);
+// 7. sampled tag page from the tags child
+const tagUrl = childLocs["sitemap-tags.xml"].find((l) => l.includes("/tag/"));
+if (tagUrl) {
+  const tr = await fetch(tagUrl, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
+  const th = await tr.text();
+  check("sampled tag page serves CollectionPage", tr.status === 200 && th.includes("CollectionPage"), tr.status + " " + tagUrl.replace(SITE, ""));
+}
 
-// 6. feed still untouched
+// 8. sampled creator profile from the users child serves ProfilePage
+const userUrl = childLocs["sitemap-users.xml"].find((l) => l.includes("/@"));
+if (userUrl) {
+  const ur = await fetch(userUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }, signal: AbortSignal.timeout(20000) });
+  const uh = await ur.text();
+  check("sampled profile page serves ProfilePage", ur.status === 200 && uh.includes("ProfilePage"), ur.status + " " + userUrl.replace(SITE, ""));
+} else {
+  check("sampled profile page serves ProfilePage", false, "no profile urls in sitemap-users.xml");
+}
+
+// 9. sampled search landing page from the searches child
+const searchUrl = childLocs["sitemap-searches.xml"].find((l) => l.includes("/search/"));
+if (searchUrl) {
+  const sr = await fetch(searchUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }, signal: AbortSignal.timeout(20000) });
+  const sh = await sr.text();
+  const indexable = !sh.includes('content="noindex');
+  check("sampled search page indexable", sr.status === 200 && indexable, sr.status + " indexable:" + indexable + " " + searchUrl.replace(SITE, ""));
+} else {
+  check("sampled search page indexable", false, "no search urls in sitemap-searches.xml");
+}
+
+// 10. feed still untouched
 const home = await get("/");
 check("home feed 200", home.status === 200, home.status + "");
 

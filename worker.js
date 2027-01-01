@@ -46,14 +46,14 @@ const esc = (s) =>
 
 const videoPath = (v) => "/video/" + v.u + "/" + v.p + (v.s ? "-" + v.s : "");
 
-function head({ title, description, canonical, image, jsonLd }) {
+function head({ title, description, canonical, image, jsonLd, robots = "index, follow, max-image-preview:large, max-video-preview:-1" }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="rating" content="RTA-5042-1996-1400-1577-RTA">
-<meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">
+<meta name="robots" content="${robots}">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
@@ -68,7 +68,7 @@ function head({ title, description, canonical, image, jsonLd }) {
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" href="/favicon.ico">
-<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ""}
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -156,7 +156,7 @@ function videoPage(v, idx) {
     `<main class="wrap">
 <video class="player" controls playsinline preload="metadata" poster="${esc(v.img)}" src="${esc(v.src)}"></video>
 <h1>${esc(v.t)}</h1>
-<p class="meta">by <a href="/category/${esc(v.cat)}">@${esc(v.u)}</a> &middot; #${esc(v.cat)}</p>
+<p class="meta">by <a href="/@${esc(v.u)}">@${esc(v.u)}</a> &middot; <a href="/category/${esc(v.cat)}">#${esc(v.cat)}</a></p>
 ${tagChips ? `<p class="chips">${tagChips}</p>` : ""}
 ${related.length ? `<h2>More from ${esc(v.u)}</h2><div class="grid">${cards}</div>` : ""}
 </main>` +
@@ -167,9 +167,10 @@ ${related.length ? `<h2>More from ${esc(v.u)}</h2><div class="grid">${cards}</di
 function listingPage(name, list, basePath) {
   const canonical = SITE + basePath + name;
   const pretty = name.replace(/-/g, " ");
-  const title = pretty.charAt(0).toUpperCase() + pretty.slice(1) + " Videos | Shortxx";
+  const cap = pretty.charAt(0).toUpperCase() + pretty.slice(1);
+  const title = cap + " Videos - Newest & Trending Shorts | Shortxx";
   const description =
-    "Watch " + list.length + " " + pretty + " short videos on Shortxx. New clips added daily — swipe the feed for more.";
+    "Watch " + list.length + " " + pretty + " short videos on Shortxx - free swipeable clips, updated daily. Browse the newest and most viewed " + pretty + " videos.";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -197,12 +198,184 @@ function listingPage(name, list, basePath) {
     )
     .join("\n");
 
+  // Related tags co-occurring in this listing: cross-links between tag and
+  // category pages keep crawl depth low and give every page unique outbound links.
+  const relCounts = new Map();
+  for (const v of list) {
+    for (const t of v.tg || []) {
+      if (t !== name) relCounts.set(t, (relCounts.get(t) || 0) + 1);
+    }
+  }
+  const relTags = [...relCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([t]) => t);
+  const relHtml = relTags.length
+    ? `<p class="chips">${relTags
+        .map((t) => `<a class="chip" href="/tag/${esc(t)}">#${esc(t.replace(/-/g, " "))}</a>`)
+        .join("")}</p>`
+    : "";
+
   return (
     head({ title, description, canonical, image: list[0] ? list[0].img : SITE + "/logo.png", jsonLd }) +
     `<main class="wrap">
-<h1>${esc(title)}</h1>
-<p class="meta">${list.length} videos</p>
+<h1>${esc(cap)} Videos</h1>
+<p class="meta">${list.length} videos &middot; ${esc(pretty)} shorts, updated daily</p>
 <div class="grid">${cards}</div>
+${relHtml}
+</main>` +
+    FOOT
+  );
+}
+
+// ---------- creator profile landing page (/@username) ----------
+function profilePage(user, list) {
+  const canonical = SITE + "/@" + user;
+  const title = user + " Videos | Shortxx";
+  const description =
+    "Watch " + list.length + " short videos by " + user + " on Shortxx - free clips from this creator, newest first. Open the feed for more.";
+
+  const personId = canonical + "#person";
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      "@id": canonical,
+      name: title,
+      description,
+      url: canonical,
+      about: { "@id": personId },
+      mainEntity: { "@id": personId },
+      breadcrumb: {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "@" + user, item: canonical },
+        ],
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": personId,
+      name: user,
+      url: canonical,
+      mainEntityOfPage: canonical,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      numberOfItems: list.length,
+      itemListElement: list.slice(0, 50).map((v, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: SITE + videoPath(v),
+        name: v.t,
+      })),
+    },
+  ];
+
+  const cards = list
+    .map(
+      (r) => `<a class="card" href="${esc(videoPath(r))}" title="${esc(r.t)}">
+<img src="${esc(r.img)}" alt="${esc(r.t)}" loading="lazy" decoding="async" width="300" height="533">
+<span class="t">${esc(r.t)}</span></a>`
+    )
+    .join("\n");
+
+  // this creator's top tags -> internal links out to tag pages
+  const tagCounts = new Map();
+  for (const v of list) for (const t of v.tg || []) tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+  const topTags = [...tagCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([t]) => t);
+  const tagHtml = topTags.length
+    ? `<p class="chips">${topTags
+        .map((t) => `<a class="chip" href="/tag/${esc(t)}">#${esc(t.replace(/-/g, " "))}</a>`)
+        .join("")}</p>`
+    : "";
+
+  return (
+    head({ title, description, canonical, image: list[0] ? list[0].img : SITE + "/logo.png", jsonLd }) +
+    `<main class="wrap">
+<h1>@${esc(user)}</h1>
+<p class="meta">${list.length} videos &middot; creator on Shortxx</p>
+${tagHtml}
+<div class="grid">${cards}</div>
+</main>` +
+    FOOT
+  );
+}
+
+// ---------- search landing page (/search/{query}) ----------
+// Stopwords stripped before matching so "/search/amateur-videos" (query
+// "amateur videos") resolves to the same set as the #amateur tag.
+const SEARCH_STOP = new Set([
+  "video", "videos", "clip", "clips", "short", "shorts", "porn", "free",
+  "watch", "the", "a", "an", "of", "and", "in", "on", "with",
+]);
+
+function searchVideos(idx, q) {
+  const tokens = q.split(/[^a-z0-9]+/).filter((t) => t && !SEARCH_STOP.has(t));
+  if (!tokens.length) return [];
+  return idx.raw.videos.filter((v) => {
+    const hay = (v.t + " " + v.u + " " + v.cat + " " + (v.tg || []).join(" ")).toLowerCase();
+    return tokens.every((t) => hay.includes(t));
+  });
+}
+
+function searchPage(q, results, indexable) {
+  const display = q.replace(/-/g, " ");
+  const cap = display.charAt(0).toUpperCase() + display.slice(1);
+  const slug = display.replace(/\s+/g, "-");
+  const canonical = SITE + "/search/" + slug;
+  const title = cap + " Videos - Search Shortxx";
+  const description =
+    "Watch " + results.length + " short videos matching \"" + display + "\" on Shortxx - free clips in a swipe feed.";
+
+  // Thin result sets stay out of the index (doorway protection); healthy
+  // result sets are fully indexable search landing pages.
+  const robots = indexable
+    ? "index, follow, max-image-preview:large, max-video-preview:-1"
+    : "noindex, follow";
+
+  const jsonLd = indexable
+    ? {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: title,
+        description,
+        url: canonical,
+        isPartOf: { "@type": "WebSite", name: "Shortxx", url: SITE },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: results.length,
+          itemListElement: results.slice(0, 50).map((v, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: SITE + videoPath(v),
+            name: v.t,
+          })),
+        },
+      }
+    : null;
+
+  const cards = results
+    .slice(0, 100)
+    .map(
+      (r) => `<a class="card" href="${esc(videoPath(r))}" title="${esc(r.t)}">
+<img src="${esc(r.img)}" alt="${esc(r.t)}" loading="lazy" decoding="async" width="300" height="533">
+<span class="t">${esc(r.t)}</span></a>`
+    )
+    .join("\n");
+
+  return (
+    head({ title, description, canonical, image: results[0] ? results[0].img : SITE + "/logo.png", jsonLd, robots }) +
+    `<main class="wrap">
+<h1>${esc(cap)} Videos</h1>
+<p class="meta">${results.length} results &middot; search on Shortxx</p>
+${results.length ? `<div class="grid">${cards}</div>` : `<p>No videos found. <a href="/">Back to the feed</a></p>`}
 </main>` +
     FOOT
   );
@@ -314,6 +487,45 @@ export default {
         const list = idx.byTag.get(name);
         if (!list || !list.length) return notFound();
         return new Response(listingPage(name, list, "/tag/"), {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
+        });
+      }
+
+      if (path.startsWith("/search/")) {
+        const raw = decodeURIComponent(path.slice("/search/".length)).replace(/\/+$/, "");
+        const q = raw.toLowerCase().replace(/\s+/g, " ").trim();
+        if (!q) return notFound();
+        const idx = await loadIndex(request, env);
+        // exact tag/category queries canonicalise to the real page instead of
+        // duplicating it (only hyphen-suffixed phrases like "amateur videos"
+        // survive as their own landing pages)
+        const slug = q
+          .replace(/\s+/g, "-")
+          .replace(/[^a-z0-9-]/g, "")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "");
+        if (slug && idx.byTag.has(slug)) return Response.redirect(SITE + "/tag/" + slug, 301);
+        if (idx.byCat.has(q)) return Response.redirect(SITE + "/category/" + encodeURIComponent(q), 301);
+        const results = searchVideos(idx, q);
+        return new Response(searchPage(q, results, results.length >= 8), {
+          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
+        });
+      }
+
+      if (path.startsWith("/@")) {
+        const rawUser = decodeURIComponent(path.slice(2)).replace(/\/+$/, "");
+        if (!rawUser || rawUser.includes("/")) return notFound();
+        const idx = await loadIndex(request, env);
+        let list = idx.byUser.get(rawUser);
+        let user = rawUser;
+        if (!list) {
+          // case-insensitive fallback: creators are matched as stored
+          for (const [k, v] of idx.byUser) {
+            if (k.toLowerCase() === rawUser.toLowerCase()) { list = v; user = k; break; }
+          }
+        }
+        if (!list || !list.length) return notFound();
+        return new Response(profilePage(user, list), {
           headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
         });
       }
