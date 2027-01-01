@@ -74,3 +74,8 @@ npx wrangler deploy      # runs `npm run build` automatically
    `seo-index.json` changes unstaged.
 5. **Live site has 100k users** — no risky changes; verify locally first
    (`verify.md`, `browser-testing.md`).
+6. **No view counts, no like counts — anywhere.** The product deliberately has
+   no engagement metrics: the feed never renders views or likes, and the like
+   button is a guest-only toggle with no server-side count. Therefore **never
+   emit `interactionStatistic` / `userInteractionCount` in JSON-LD**, and never
+   write `pv`/`likes` into `seo-index.json`. Markup must match the product.

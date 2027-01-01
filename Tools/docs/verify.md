@@ -62,9 +62,9 @@ Run after any creator-data change: `node scripts/fetch-avatars.mjs` → `node To
 
 | Script | Asserts |
 |---|---|
-| `Tools/testing/test-worker-routes.mjs` | `/video/*` (VideoObject + `/@` link), `/tag/*` (CollectionPage + related chips), `/@user` profiles (ProfilePage/Person, case-insensitive, 404), `/search/*` (exact tag 301s to `/tag/`, heavy query indexable, thin query `noindex,follow`), `/{es,pt,fr,ar}/tag/*` + `/category/*` locale pages (lang/dir/canonical/hreflang), `/oembed` (video card JSON, CORS, foreign origin 403), SSR pages link `feed.xml` + `rss.xml`, unknown tag/video 404 |
+| `Tools/testing/test-worker-routes.mjs` | `/video/*` (VideoObject + `/@` link), `/tag/*` (CollectionPage + related chips), `/@user` profiles (ProfilePage/Person, case-insensitive, 404), `/search/*` (exact tag 301s to `/tag/`, heavy query indexable, thin query `noindex,follow`), `/{es,pt,fr,ar}/tag/*` + `/category/*` locale pages (lang/dir/canonical/hreflang), `/oembed` (video card JSON, CORS, foreign origin 403), SSR pages link `feed.xml` + `rss.xml`, unknown tag/video 404. **Structured data:** `VideoObject` carries `contentRating: adult` and a `Person author` whose `@id` matches the profile's `Person`; no `interactionStatistic`/`userInteractionCount` anywhere; tag pages emit `BreadcrumbList` (3 levels, localized) + `FAQPage` whose questions are **visible in the HTML**; `ItemList.numberOfItems` equals the items actually emitted; homepage has `WebApplication` (offers price 0, `isFamilyFriendly:false`) and **no** bogus `VideoObject`; `head()` emits one `<script>` per JSON-LD block (never a top-level array) |
 
-Run: `node Tools/testing/test-worker-routes.mjs` (37 assertions). Loads `worker.js`
+Run: `node Tools/testing/test-worker-routes.mjs` (65 assertions). Loads `worker.js`
 through a temp `.mjs` copy and a mocked `ASSETS` binding — no Cloudflare, no network.
 
 ## Live checks (fetch only, no writes)

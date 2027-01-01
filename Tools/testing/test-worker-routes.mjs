@@ -163,6 +163,128 @@ if (heavyTag) {
   check("SSR pages link feed.xml + rss.xml", h.includes('type="application/atom+xml"') && h.includes('type="application/rss+xml"'));
 }
 
+// --- Phase 6: structured data ---
+const ldBlocks = (h) => {
+  const out = [];
+  for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      out.push(JSON.parse(m[1]));
+    } catch {
+      out.push({ __parseError: true });
+    }
+  }
+  return out;
+};
+const videoPath = "/video/" + someVideo.u + "/" + someVideo.p + (someVideo.s ? "-" + someVideo.s : "");
+
+// item 6 — VideoObject upgrades, engagement counters gone
+{
+  const h = await (await hit(videoPath)).text();
+  check("v6: no interactionStatistic", !h.includes("interactionStatistic"));
+  check("v6: no userInteractionCount", !h.includes("userInteractionCount"));
+  check("v6: contentRating adult", h.includes('"contentRating":"adult"'));
+  check("v6: no fabricated duration", !h.includes('"duration"'));
+}
+
+// item 9 — Person author linked to the profile entity
+{
+  const vh = await (await hit(videoPath)).text();
+  const ph = await (await hit("/@" + someVideo.u)).text();
+  const author = ldBlocks(vh).map((b) => b.author).find(Boolean);
+  const person = ldBlocks(ph).find((b) => b["@type"] === "Person");
+  check("v9: author is a Person", !!author && author["@type"] === "Person");
+  check("v9: profile emits Person", !!person);
+  check(
+    "v9: author @id === profile Person @id",
+    !!author && !!person && author["@id"] === person["@id"],
+    (author && author["@id"]) + " vs " + (person && person["@id"])
+  );
+  check("v9: author links to /@profile", !!author && author.url === "https://shortxx.live/@" + someVideo.u);
+  // the entity must carry the same image on both ends
+  check(
+    "v9: profile Person has image",
+    !!person && typeof person.image === "string",
+    person && person.image ? person.image.slice(0, 60) : "no image"
+  );
+  check(
+    "v9: author image === profile Person image",
+    !!author && !!person && author.image === person.image,
+    (author && author.image) + " vs " + (person && person.image)
+  );
+}
+
+// item 7 — tag page: breadcrumb + FAQPage (visible) + honest ItemList
+{
+  const h = await (await hit("/tag/" + someTag)).text();
+  const blocks = ldBlocks(h);
+  const collection = blocks.find((b) => b["@type"] === "CollectionPage");
+  const faq = blocks.find((b) => b["@type"] === "FAQPage");
+  check("v7: CollectionPage emitted", !!collection);
+  check("v7: BreadcrumbList on tag page", !!collection && !!collection.breadcrumb);
+  check(
+    "v7: breadcrumb has 3 levels",
+    !!collection && collection.breadcrumb.itemListElement.length === 3,
+    collection ? collection.breadcrumb.itemListElement.map((x) => x.name).join(" > ") : "no collection"
+  );
+  check("v7: FAQPage emitted", !!faq);
+  check("v7: FAQPage has 3 questions", !!faq && faq.mainEntity.length === 3, faq ? faq.mainEntity.length + "" : "none");
+  // FAQ must be visible on the page, not markup-only
+  check("v7: FAQ visible in HTML", h.includes('<section class="faq">') && h.includes("<details>"));
+  if (faq) {
+    const firstQ = faq.mainEntity[0].name;
+    check("v7: FAQ question text appears on page", h.includes(firstQ.slice(0, 24)), firstQ.slice(0, 40));
+  }
+  // numberOfItems must equal the items actually emitted
+  const list = collection && collection.mainEntity;
+  check(
+    "v7: numberOfItems matches emitted items",
+    !!list && list.numberOfItems === list.itemListElement.length,
+    list ? list.numberOfItems + " vs " + list.itemListElement.length : "no ItemList"
+  );
+  check("v7: ItemList positions sequential", !!list && list.itemListElement.every((x, i) => x.position === i + 1));
+}
+
+// item 7 — locale variant carries localized FAQ
+{
+  const h = await (await hit("/es/tag/" + someTag)).text();
+  check("v7: es FAQ localized", h.includes("¿Shortxx es gratis?"));
+  const collection = ldBlocks(h).find((b) => b["@type"] === "CollectionPage");
+  check(
+    "v7: es breadcrumb localized",
+    !!collection && collection.breadcrumb.itemListElement[1].name === "Etiquetas",
+    collection ? collection.breadcrumb.itemListElement.map((x) => x.name).join(" > ") : "none"
+  );
+}
+{
+  const h = await (await hit("/ar/tag/" + someTag)).text();
+  check("v7: ar FAQ localized", h.includes("هل Shortxx مجاني؟"));
+}
+
+// item 8 — homepage schema
+{
+  const home = readFileSync(join(ROOT, "index.html"), "utf8");
+  const blocks = ldBlocks(home);
+  check("v8: bogus VideoObject removed", !blocks.some((b) => b["@type"] === "VideoObject"));
+  const webApp = blocks.find((b) => b["@type"] === "WebApplication");
+  check("v8: WebApplication emitted", !!webApp);
+  check(
+    "v8: WebApplication offers price 0",
+    !!webApp && webApp.offers && webApp.offers.price === "0" && webApp.offers.priceCurrency === "USD",
+    webApp && webApp.offers ? webApp.offers.price + " " + webApp.offers.priceCurrency : "no offers"
+  );
+  check("v8: isFamilyFriendly false", !!webApp && webApp.isFamilyFriendly === false);
+  check("v8: WebSite + SearchAction kept", blocks.some((b) => b["@type"] === "WebSite" && b.potentialAction));
+  check("v8: Organization kept (no invalid isFamilyFriendly)", blocks.some((b) => b["@type"] === "Organization"));
+}
+
+// head() must emit one script tag per block (arrays must not stringify flat)
+{
+  const ph = await (await hit("/@" + someVideo.u)).text();
+  const n = (ph.match(/<script type="application\/ld\+json">/g) || []).length;
+  check("profile: separate ld+json per block", n === 3, n + " blocks");
+  check("profile: no top-level JSON array", !ph.includes('ld+json">['));
+}
+
 // --- 404s ---
 {
   const r = await hit("/tag/definitely-not-a-tag");

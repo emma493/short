@@ -79,7 +79,7 @@ ${oembedHtml}
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" href="/favicon.ico">
-${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ""}
+${jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n") : ""}
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -96,6 +96,14 @@ h1{font-size:22px;line-height:1.3;margin:18px 0 6px}
 .meta a{color:#FF2B55}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 18px}
 .chip{background:#18181b;border:1px solid #2a2a2e;color:#c9c9d1;font-size:13px;padding:6px 12px;border-radius:999px}
+.faq{margin:26px 0 8px;border-top:1px solid #2a2a2e;padding-top:18px}
+.faq h2{font-size:17px;margin:0 0 12px}
+.faq details{background:#18181b;border:1px solid #2a2a2e;border-radius:10px;padding:11px 14px;margin-bottom:8px}
+.faq summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:#8a8a93;flex:none}
+.faq details[open] summary::after{content:"-"}
+.faq p{margin:9px 0 2px;font-size:13.5px;line-height:1.6;color:#b9b9c2}
 .chip:hover{border-color:#FF2B55;color:#fff}
 h2{font-size:17px;margin:28px 0 12px;color:#d8d8de}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -118,6 +126,11 @@ function videoPage(v, idx) {
   const canonical = SITE + videoPath(v);
   const title = v.t + " | Shortxx";
   const description = v.t + " — watch this short video by @" + v.u + " on Shortxx. Swipe more videos in the feed.";
+  // `author.@id` must match the Person @id emitted by profilePage on /@user so
+  // Google treats the video and the creator profile as one entity.
+  // `av` (creator avatar) only exists in seo-index.json after the next
+  // `npm run build` — absent today, so `image` is conditional.
+  // No interactionStatistic: the product has no view/like counts (standing rule).
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
@@ -128,11 +141,14 @@ function videoPage(v, idx) {
     contentUrl: v.src,
     embedUrl: canonical,
     uploadDate: v.at || undefined,
+    contentRating: "adult",
     publisher: { "@type": "Organization", name: "Shortxx", url: SITE },
-    interactionStatistic: {
-      "@type": "InteractionCounter",
-      interactionType: "https://schema.org/WatchAction",
-      userInteractionCount: v.pv || 0,
+    author: {
+      "@type": "Person",
+      "@id": SITE + "/@" + v.u + "#person",
+      name: v.u,
+      url: SITE + "/@" + v.u,
+      ...(v.av ? { image: v.av } : {}),
     },
   };
 
@@ -186,6 +202,22 @@ const LOCALES = {
     desc: (n, pretty) => `Watch ${n} ${pretty} short videos on Shortxx - free swipeable clips, updated daily. Browse the newest and most viewed ${pretty} videos.`,
     h1: (cap) => `${cap} Videos`,
     meta: (n, pretty) => `${n} videos · ${pretty} shorts, updated daily`,
+    faqTitle: "Frequently asked questions",
+    section: (kind) => (kind === "tag" ? "Tags" : "Categories"),
+    faq: (n, pretty) => [
+      {
+        q: `How many ${pretty} videos are there?`,
+        a: `${n} short ${pretty} videos on Shortxx, refreshed with every build.`,
+      },
+      {
+        q: "Is Shortxx free?",
+        a: `Yes - every ${pretty} video is free to watch, with no subscriptions or paywalls.`,
+      },
+      {
+        q: "Do I need to install an app?",
+        a: "No. Shortxx is a Progressive Web App - open it in any browser and add it to your home screen.",
+      },
+    ],
   },
   es: {
     lang: "es",
@@ -194,6 +226,22 @@ const LOCALES = {
     desc: (n, pretty) => `Mira ${n} videos cortos de ${pretty} en Shortxx - clips gratuitos para deslizar, actualizados cada día. Explora los ${pretty} más nuevos y más vistos.`,
     h1: (cap) => `${cap} Videos`,
     meta: (n, pretty) => `${n} videos · clips de ${pretty}, actualizados a diario`,
+    faqTitle: "Preguntas frecuentes",
+    section: (kind) => (kind === "tag" ? "Etiquetas" : "Categorías"),
+    faq: (n, pretty) => [
+      {
+        q: `¿Cuántos videos de ${pretty} hay?`,
+        a: `${n} videos cortos de ${pretty} en Shortxx, actualizados en cada compilación.`,
+      },
+      {
+        q: "¿Shortxx es gratis?",
+        a: `Sí - cada video de ${pretty} es gratis, sin suscripciones ni pagos.`,
+      },
+      {
+        q: "¿Necesito instalar una app?",
+        a: "No. Shortxx es una Progressive Web App: ábrela en cualquier navegador y añádela a tu pantalla de inicio.",
+      },
+    ],
   },
   pt: {
     lang: "pt",
@@ -202,6 +250,22 @@ const LOCALES = {
     desc: (n, pretty) => `Assista ${n} vídeos curtos de ${pretty} no Shortxx - clipes grátis para deslizar, atualizados diariamente. Veja os ${pretty} mais novos e mais vistos.`,
     h1: (cap) => `${cap} Vídeos`,
     meta: (n, pretty) => `${n} vídeos · clipes de ${pretty}, atualizados diariamente`,
+    faqTitle: "Perguntas frequentes",
+    section: (kind) => (kind === "tag" ? "Etiquetas" : "Categorias"),
+    faq: (n, pretty) => [
+      {
+        q: `Quantos vídeos de ${pretty} existem?`,
+        a: `${n} vídeos curtos de ${pretty} no Shortxx, atualizados a cada build.`,
+      },
+      {
+        q: "O Shortxx é grátis?",
+        a: `Sim - todos os vídeos de ${pretty} são grátis, sem assinaturas nem pagamentos.`,
+      },
+      {
+        q: "Preciso instalar um app?",
+        a: "Não. O Shortxx é uma Progressive Web App: abra em qualquer navegador e adicione à tela inicial.",
+      },
+    ],
   },
   fr: {
     lang: "fr",
@@ -210,6 +274,22 @@ const LOCALES = {
     desc: (n, pretty) => `Regardez ${n} vidéos courtes ${pretty} sur Shortxx - clips gratuits à faire défiler, mis à jour chaque jour. Découvrez les ${pretty} les plus récents et les plus vus.`,
     h1: (cap) => `${cap} Vidéos`,
     meta: (n, pretty) => `${n} vidéos · clips ${pretty}, mis à jour quotidiennement`,
+    faqTitle: "Questions fréquentes",
+    section: (kind) => (kind === "tag" ? "Tags" : "Catégories"),
+    faq: (n, pretty) => [
+      {
+        q: `Combien de vidéos ${pretty} y a-t-il ?`,
+        a: `${n} vidéos courtes ${pretty} sur Shortxx, mises à jour à chaque build.`,
+      },
+      {
+        q: "Shortxx est-il gratuit ?",
+        a: `Oui - chaque vidéo ${pretty} est gratuite, sans abonnement ni paiement.`,
+      },
+      {
+        q: "Dois-je installer une app ?",
+        a: "Non. Shortxx est une Progressive Web App : ouvrez-la dans n'importe quel navigateur et ajoutez-la à votre écran d'accueil.",
+      },
+    ],
   },
   ar: {
     lang: "ar",
@@ -218,6 +298,22 @@ const LOCALES = {
     desc: (n, pretty) => `شاهد ${n} فيديو قصير من ${pretty} على Shortxx - مقاطع مجانية بالسحب، تُحدَّث يوميًا. تصفّح أحدث فيديوهات ${pretty} والأكثر مشاهدة.`,
     h1: (cap) => `فيديوهات ${cap}`,
     meta: (n, pretty) => `${n} فيديو · مقاطع ${pretty}، تُحدَّث يوميًا`,
+    faqTitle: "الأسئلة الشائعة",
+    section: (kind) => (kind === "tag" ? "الوسوم" : "الفئات"),
+    faq: (n, pretty) => [
+      {
+        q: `كم عدد فيديوهات ${pretty}؟`,
+        a: `${n} فيديو قصير من ${pretty} على Shortxx، يُحدَّث مع كل بناء.`,
+      },
+      {
+        q: "هل Shortxx مجاني؟",
+        a: `نعم - كل فيديو ${pretty} مجاني للمشاهدة، بدون اشتراكات أو مدفوعات.`,
+      },
+      {
+        q: "هل أحتاج إلى تثبيت تطبيق؟",
+        a: "لا. Shortxx تطبيق ويب تقدمي: افتحه في أي متصفح وأضفه إلى شاشتك الرئيسية.",
+      },
+    ],
   },
 };
 const LOCALE_IDS = Object.keys(LOCALES);
@@ -237,24 +333,50 @@ function listingPage(name, list, basePath, loc = "en") {
   const cap = pretty.charAt(0).toUpperCase() + pretty.slice(1);
   const title = L.title(cap, list.length, pretty);
   const description = L.desc(list.length, pretty);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: title,
-    description,
-    url: canonical,
-    isPartOf: { "@type": "WebSite", name: "Shortxx", url: SITE },
-    mainEntity: {
-      "@type": "ItemList",
-      numberOfItems: list.length,
-      itemListElement: list.slice(0, 50).map((v, i) => ({
-        "@type": "ListItem",
-        position: i + 1,
-        url: SITE + videoPath(v),
-        name: v.t,
+  const kind = basePath === "/tag/" ? "tag" : "category";
+  const faqItems = L.faq(list.length, pretty);
+  // Two blocks: CollectionPage keeps ItemList as mainEntity (mainEntity holds
+  // only one node), FAQPage stands on its own.
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: title,
+      description,
+      url: canonical,
+      isPartOf: { "@type": "WebSite", name: "Shortxx", url: SITE },
+      breadcrumb: {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: L.section(kind), item: SITE + basePath },
+          { "@type": "ListItem", position: 3, name: cap, item: canonical },
+        ],
+      },
+      mainEntity: {
+        "@type": "ItemList",
+        // must equal the number of items actually emitted below
+        numberOfItems: Math.min(list.length, 50),
+        itemListElement: list.slice(0, 50).map((v, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: SITE + videoPath(v),
+          name: v.t,
+        })),
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      name: L.faqTitle,
+      url: canonical,
+      mainEntity: faqItems.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
       })),
     },
-  };
+  ];
 
   const cards = list
     .map(
@@ -298,6 +420,10 @@ function listingPage(name, list, basePath, loc = "en") {
 <p class="meta">${esc(L.meta(list.length, pretty))}</p>
 <div class="grid">${cards}</div>
 ${relHtml}
+<section class="faq">
+<h2>${esc(L.faqTitle)}</h2>
+${faqItems.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("\n")}
+</section>
 </main>` +
     FOOT
   );
@@ -311,6 +437,8 @@ function profilePage(user, list) {
     "Watch " + list.length + " short videos by " + user + " on Shortxx - free clips from this creator, newest first. Open the feed for more.";
 
   const personId = canonical + "#person";
+  // same avatar as VideoObject.author.image — an entity must agree with itself
+  const avatar = list.find((v) => v.av)?.av;
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -336,6 +464,7 @@ function profilePage(user, list) {
       name: user,
       url: canonical,
       mainEntityOfPage: canonical,
+      ...(avatar ? { image: avatar } : {}),
     },
     {
       "@context": "https://schema.org",

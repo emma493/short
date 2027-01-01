@@ -20,6 +20,7 @@ try { data = JSON.parse(readFileSync("videos.json", "utf8")); } catch (e) { fail
 if (!Array.isArray(data.videos) || !Array.isArray(data.creators)) fail('needs "videos" and "creators" lists');
 
 const userById = new Map(data.creators.map((c) => [c.id, c.username]));
+const avatarById = new Map(data.creators.map((c) => [c.id, c.avatarUrl]).filter(([, a]) => a));
 
 // page url -> { username, postId, slug }
 function parsePageUrl(url) {
@@ -51,7 +52,9 @@ for (const v of data.videos) {
     cat: v.category || "girls",
     tg: tags,
     at: (v.created_at || "").slice(0, 10),
-    pv: typeof v.views === "number" ? v.views : 0,
+    // creator avatar: consumed by worker.js for VideoObject.author.image.
+    // `pv` (view count) intentionally not stored — no view/like counts, ever.
+    ...(avatarById.get(v.creatorId) ? { av: avatarById.get(v.creatorId) } : {}),
   });
 }
 if (!videos.length) fail("no videos with title + poster + page url");
