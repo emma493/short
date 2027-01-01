@@ -52,6 +52,8 @@ function head({ title, description, canonical, image, jsonLd }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="rating" content="RTA-5042-1996-1400-1577-RTA">
+<meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
