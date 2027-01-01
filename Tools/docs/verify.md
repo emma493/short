@@ -80,12 +80,13 @@ through a temp `.mjs` copy and a mocked `ASSETS` binding — no Cloudflare, no n
 | Script | Asserts |
 |---|---|
 | `check-ads.mjs` | every ad link copied into profile/discover navs matches `index.html` exactly |
-| `check-socialbar.mjs` | social-bar (`carwheelcn`) static tag exactly once on `index.html`, `profile.html`, `discover.html` and the `worker.js` FOOT template (video/tag/category pages); **zero** occurrences on `app.html`, `404.html`, `files/download-3d.html` and the Worker's inline 404; `social-bar.js` rules intact (identical `SOCIAL_BAR_SRC`, scroll/click re-injection, dedupe); `sw.js` bumped |
+| `check-socialbar.mjs` | social-bar (`carwheelcn`) static tag exactly once on `index.html`, `profile.html`, `discover.html` and the `worker.js` FOOT template (video/tag/category pages); **zero** occurrences on `app.html`, `404.html`, `files/download-3d.html` and the Worker's inline 404; `social-bar.js` rules intact (identical `SOCIAL_BAR_SRC`, scroll/click re-injection, dedupe); 30s timed refresh (`setInterval` + `REFRESH_MS = 30000`, `document.hidden` skip, `visibilitychange` catch-up, `?t=` cache-bust, `lastInjectAt`); `FOOT` loads the module; `sw.js` bumped **and** `isBypass` covers `carwheelcn.com` |
 
 Ad rules: `app.html`, `404.html`, `files/download-3d.html` are **ad-free by
 instruction** (`MD/scrolls-new.md`: "Do not load ad scripts in `app.html`"). Every
 other page carries the social bar with the same behaviour (inject on load,
-re-inject on scroll/click, never duplicate).
+re-inject on scroll/click, **swap for a fresh script every 30s** — skipped while
+the tab is hidden — never duplicate).
 
 ## Loading states & retry
 

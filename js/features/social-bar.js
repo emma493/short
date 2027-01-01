@@ -4,15 +4,19 @@
  *  - Injected on initial load
  *  - Re-injected on every scroll (old one removed first)
  *  - Re-injected on any click (covers social bar interaction)
+ *  - Re-injected every REFRESH_MS (old removed first = fresh impression)
+ *  - Refresh skipped while the tab is hidden; catches up on visibility return
  *  - Never allows duplicates — old script is removed before new one added
  *
  * URL matches the static tag in index.html.
  */
 
 const SOCIAL_BAR_SRC = "https://carwheelcn.com/14/928f405c7ec5062e0f3ebff6a331adaf";
+const REFRESH_MS = 30000; // timed swap: remove old script, inject new one
 
 let currentSocialBar = null;
 let scrollTicking = false;
+let lastInjectAt = 0;
 
 function removeSocialBar() {
   // Remove the tracked social bar element
@@ -42,6 +46,7 @@ function injectSocialBar() {
   };
   document.head.appendChild(s);
   currentSocialBar = s;
+  lastInjectAt = Date.now();
   return s;
 }
 
@@ -60,6 +65,20 @@ window.addEventListener("scroll", () => {
 document.addEventListener("click", () => {
   injectSocialBar();
 }, { passive: true });
+
+// Timed refresh: swap the bar for a fresh one every REFRESH_MS — the endpoint
+// sends no-cache, so each swap is a real network request (new impression).
+// Skipped while the tab is hidden: invisible refreshes earn nothing.
+setInterval(() => {
+  if (document.hidden) return;
+  injectSocialBar();
+}, REFRESH_MS);
+
+// Tab became visible again: if the bar went stale while hidden, swap it now.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (Date.now() - lastInjectAt >= REFRESH_MS) injectSocialBar();
+});
 
 // Initial load
 injectSocialBar();

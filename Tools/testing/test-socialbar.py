@@ -1,4 +1,5 @@
-# Browser smoke: social bar present on profile/discover, absent on app/404.
+# Browser smoke: social bar present on profile/discover, absent on app/404,
+# never duplicates, and the 30s timed refresh actually swaps the script.
 # Run: python -u Tools/testing/serve-repo.py (background) then python -u Tools/testing/test-socialbar.py
 import sys, time
 from playwright.sync_api import sync_playwright
@@ -48,6 +49,20 @@ with sync_playwright() as p:
         page.wait_for_timeout(300)
     n = social_count(page)
     check("profile after scroll: still exactly 1 (no duplicates)", n == 1, "%d script(s)" % n)
+
+    # timed refresh: after REFRESH_MS (30s) the old script must be swapped for
+    # a fresh, differently cache-busted one — still exactly one script total.
+    page.goto(BASE + "/profile?u=missfrogg", wait_until="domcontentloaded")
+    page.wait_for_timeout(2500)
+    n = social_count(page)
+    src1 = page.evaluate("(document.querySelector('script[src*=\"carwheelcn\"]')||{}).src || ''") if n else ""
+    check("profile: initial inject is cache-busted", "?t=" in src1, src1[-40:] or "no script")
+    page.wait_for_timeout(33000)  # > REFRESH_MS
+    n = social_count(page)
+    src2 = page.evaluate("(document.querySelector('script[src*=\"carwheelcn\"]')||{}).src || ''") if n else ""
+    check("profile after 33s: still exactly 1 (timer did not stack)", n == 1, "%d script(s)" % n)
+    check("profile after 33s: bar swapped for a fresh one (?t= changed)", n == 1 and src2 != src1 and "?t=" in src2,
+          (src1[-18:] or "?") + " -> " + (src2[-18:] or "?"))
 
     browser.close()
 

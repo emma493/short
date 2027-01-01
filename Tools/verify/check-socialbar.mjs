@@ -33,10 +33,18 @@ check("social-bar.js: re-injects on scroll", /addEventListener\("scroll"/.test(s
 check("social-bar.js: re-injects on click", /addEventListener\("click"/.test(sb), "click listener present");
 check("social-bar.js: dedupes (removes old first)", sb.includes("removeSocialBar") && sb.includes('querySelectorAll(\'script[src*="carwheelcn.com"]\')'), "duplicate removal present");
 
+// timed refresh (income maximisation: old bar removed → new bar injected)
+check("social-bar.js: timed refresh every 30s", sb.includes("setInterval") && sb.includes("REFRESH_MS = 30000"), "setInterval + REFRESH_MS = 30000");
+check("social-bar.js: refresh skipped while tab hidden", sb.includes("document.hidden"), "document.hidden guard present");
+check("social-bar.js: catches up on visibility return", sb.includes('addEventListener("visibilitychange"'), "visibilitychange listener present");
+check("social-bar.js: every inject is cache-busted", sb.includes('"?t=" + Date.now()'), "?t= timestamp appended");
+check("social-bar.js: lastInjectAt tracked", sb.includes("lastInjectAt = Date.now()"), "timestamp recorded per inject");
+
 // --- 2. worker SEO pages (video/tag/category share FOOT; inline 404 must not) ---
 const worker = read("worker.js");
 const footLine = worker.split("\n").find((l) => l.includes("const FOOT")) || "";
 check("worker.js FOOT: static tag exactly once", count(footLine, TAG) === 1, count(footLine, TAG) + " found in FOOT");
+check("worker.js FOOT: loads social-bar.js module", footLine.includes('src="/js/features/social-bar.js"'), "module tag in FOOT");
 const notFoundLine = worker.split("\n").find((l) => l.includes("Video not found")) || "";
 check("worker.js inline 404: NO social bar", count(notFoundLine, "carwheelcn") === 0, "clean");
 const footUses = worker.split("\n").filter((l) => /^\s+FOOT\s*$/.test(l)).length;
@@ -71,9 +79,10 @@ for (const p of ["app.html", "404.html", "files/download-3d.html"]) {
 const mainjs = read("js/main.js");
 check("main.js: exactly one social-bar FEATURE entry", count(mainjs, '"social-bar"') === 1, "present once");
 
-// --- 5. cache bump ---
+// --- 5. cache bump + ad never intercepted by the SW ---
 const sw = read("sw.js");
 check("sw.js: cache bumped past v32", /const CACHE = "shortxx-v(\d+)"/.test(sw) && Number(sw.match(/shortxx-v(\d+)/)[1]) >= 33, (sw.match(/shortxx-v\d+/) || ["?"])[0]);
+check("sw.js: isBypass covers carwheelcn.com", sw.includes('url.includes("carwheelcn.com")'), "social bar never enters SW cache");
 
 const failed = results.filter((r) => !r.ok);
 console.log("\n---");

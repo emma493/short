@@ -1,7 +1,7 @@
 /* Shortxx service worker — app-shell caching only.
  * Video streams (HLS/mp4), Firestore traffic, analytics and ad networks
  * always go straight to the network so playback and data stay fresh. */
-const CACHE = "shortxx-v48";
+const CACHE = "shortxx-v49";
 const SHELL = [
   "/",
   "/index.html",
@@ -90,6 +90,8 @@ function isBypass(url) {
     url.includes("biomanos.org") ||
     url.includes("benchform.org") ||
     url.includes("profitableratecpmnetwork.com") ||
+    // Social bar: refreshes with unique ?t= URLs — must never be cached.
+    url.includes("carwheelcn.com") ||
     url.includes(".m3u8") ||
     url.includes(".m3u8?") ||
     url.includes(".ts") ||
