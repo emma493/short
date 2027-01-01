@@ -1,7 +1,7 @@
 /* Shortxx service worker — app-shell caching only.
  * Video streams (HLS/mp4), Firestore traffic, analytics and ad networks
  * always go straight to the network so playback and data stay fresh. */
-const CACHE = "shortxx-v42";
+const CACHE = "shortxx-v44";
 const SHELL = [
   "/",
   "/index.html",
@@ -21,6 +21,8 @@ const SHELL = [
   "/js/lib/thumb.js",
   "/js/features/player.js",
   "/js/features/swipe.js",
+  "/js/features/profile-swipe.js",
+  "/js/features/swipe-hint.js",
   "/js/features/telemetry.js",
   "/js/features/creator.js",
   "/js/features/guide.js",

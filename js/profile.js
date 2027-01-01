@@ -4,6 +4,24 @@ import { attachMenuClone } from "./lib/side-menu.js";
 const $ = (id) => document.getElementById(id);
 const wanted = (new URLSearchParams(location.search).get("u") || "").trim();
 
+if (window !== window.top) {
+  document.documentElement.classList.add("sx-in-panel");
+  const closePanel = () => parent.postMessage("sx-close-profile", location.origin);
+
+  document.querySelector(".pf-back")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    closePanel();
+  });
+
+  let x = 0, y = 0;
+  addEventListener("touchstart", (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchend", (e) => {
+    const mx = e.changedTouches[0].clientX - x;
+    const my = e.changedTouches[0].clientY - y;
+    if (mx > 80 && mx > Math.abs(my) * 1.5) closePanel();
+  }, { passive: true });
+}
+
 function showMessage(text) {
   $("pf-empty").textContent = text;
   $("pf-empty").hidden = false;
@@ -13,6 +31,7 @@ function tile(video) {
   const a = document.createElement("a");
   a.className = "pf-tile";
   a.href = "/?u=" + encodeURIComponent(wanted) + "&v=" + encodeURIComponent(video.id);
+  if (window !== window.top) a.target = "_top"; // play in the main page, not in the panel
   a.setAttribute("aria-label", video.caption || "Play video");
   if (video.poster_url) {
     const img = document.createElement("img");

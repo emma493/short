@@ -47,6 +47,7 @@ export async function init() {
     overlay.classList.remove("active");
     clearTimeout(timer);
     markSeen();
+    window.dispatchEvent(new Event("sx:tutorial-done"));
     // Feed already defaults to For You — no forced menu; the user can
     // switch via the feed button whenever they want.
   };

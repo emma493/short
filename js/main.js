@@ -22,7 +22,9 @@ import { init as initSwipe } from "./features/swipe.js";
 
 const FEATURES = [
   "creator",
+  "profile-swipe",
   "guide",
+  "swipe-hint",
   "prefs",
   "telemetry",
   "likes",
