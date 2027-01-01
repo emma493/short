@@ -80,9 +80,14 @@ for (const v of current.videos) {
 const userByName = new Map();
 for (const c of current.creators) userByName.set(c.username, c);
 
-let recovered = 0, skipNoMatch = 0, skipDead = 0, skipIncomplete = 0;
+// never re-add a video the feed already has (dropped list keeps recovered
+// entries, so a later run would otherwise duplicate them)
+const keptUrls = new Set(kept.map((v) => v.direct_url));
+
+let recovered = 0, skipNoMatch = 0, skipDead = 0, skipIncomplete = 0, skipAlreadyIn = 0;
 for (const v of dropped) {
   if (!(v.direct_url || "").includes("xxxfollow.com")) continue; // own videos stay out
+  if (keptUrls.has(v.direct_url)) { skipAlreadyIn++; continue; }
   const rec = sitemap[v.direct_url];
   if (!rec) { skipNoMatch++; continue; }
   if (isDead(v.direct_url)) { skipDead++; continue; }
@@ -110,6 +115,7 @@ for (const v of dropped) {
   }
   v.creatorId = userByName.get(info.username).id;
   kept.push(v);
+  keptUrls.add(v.direct_url);
   recovered++;
 }
 
@@ -130,7 +136,7 @@ console.log("  dead removed:     " + deadRemoved);
 console.log("  hashtags fixed:   " + tagsFixed);
 console.log("  titles upgraded: " + titleUpgraded);
 console.log("  recovered:        " + recovered +
-  "  (no sitemap match: " + skipNoMatch + ", dead: " + skipDead + ", incomplete: " + skipIncomplete + ")");
+  "  (already in feed: " + skipAlreadyIn + ", no sitemap match: " + skipNoMatch + ", dead: " + skipDead + ", incomplete: " + skipIncomplete + ")");
 console.log("  not liveness-checked (kept): " + notCheckedCount);
 console.log("  videos: " + current.videos.length + " -> " + kept.length);
 console.log("  creators: " + current.creators.length + " -> " + creators.length);

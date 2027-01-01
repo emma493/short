@@ -35,7 +35,7 @@ const sideDupes = sideKeys.filter((k) => new Set(side[k].map(keyOf)).size !== si
 check("sidecar: no duplicate links per creator", sideDupes.length === 0, sideDupes.slice(0, 3).join(", ") || "clean");
 
 // --- 2. videos.json ---
-check("videos.json: counts unchanged", data.videos.length === 3557 && data.creators.length === 821,
+check("videos.json: counts unchanged", data.videos.length === 4946 && data.creators.length === 1087,
   data.videos.length + " videos, " + data.creators.length + " creators");
 const withBio = data.creators.filter((c) => Array.isArray(c.bioLinks) && c.bioLinks.length);
 check("videos.json: bioLinks coverage", withBio.length === sideKeys.filter((k) => side[k].length).length,
@@ -61,7 +61,7 @@ const mism = withBio.filter((c) => {
   return !f || JSON.stringify(f.bioLinks) !== JSON.stringify(c.bioLinks);
 });
 check("feed.json: videos.json == feed.json for every bioLinks", mism.length === 0, mism.length + " mismatches");
-check("feed.json: avatarUrl still intact", feed.creators.filter((c) => c.avatarUrl).length === 821, "821 expected");
+check("feed.json: avatarUrl still intact", feed.creators.filter((c) => c.avatarUrl).length === 1087, "1087 expected");
 
 // --- 4. stats ---
 const hosts = {};
@@ -73,6 +73,10 @@ console.log("top hosts: " + top.join(", "));
 console.log("creators with 0 links: " + (data.creators.length - withBio.length));
 
 // --- 5. live HEAD sample ---
+// Cam platforms (camsoda, stripchat, …) answer with 401/403/405/406/429 to
+// datacenter fetchers while the link itself is perfectly alive — only a
+// network error or 404/410 means the link is actually dead.
+const PROTECTED = new Set([401, 403, 405, 406, 429]);
 const sample = withBio.slice(0, 8).map((c) => c.bioLinks[0]);
 const heads = await Promise.all(sample.map(async (u) => {
   try {
@@ -80,8 +84,10 @@ const heads = await Promise.all(sample.map(async (u) => {
     return { u, status: r.status };
   } catch (e) { return { u, status: "ERR " + (e && e.message ? e.message : e) }; }
 }));
-const okHeads = heads.filter((h) => typeof h.status === "number" && h.status < 400);
-check("sample HEAD: reachable", okHeads.length >= 5, okHeads.length + "/" + heads.length + " ok | " + heads.map((h) => h.status).join(","));
+const alive = heads.filter((h) => (typeof h.status === "number" && (h.status < 400 || PROTECTED.has(h.status))));
+const dead = heads.filter((h) => !alive.includes(h));
+check("sample HEAD: host alive (dead = ERR/404/410)", dead.length === 0,
+  alive.length + "/" + heads.length + " alive | " + heads.map((h) => h.status).join(","));
 
 const failed = results.filter((r) => !r.ok);
 console.log("\n---");
