@@ -1,6 +1,6 @@
 import { formatCount } from "../../vid.js";
 import { store } from "../store.js";
-import { isFollowing, toggleFollow } from "../lib/taste.js";
+import { isFollowing, toggleFollow, onFollowChange } from "../lib/taste.js";
 
 /* Live Cams destination opened by the "Join my Livestream" pill beside the
  * @username — same URL as the Live Cams nav icon. Single constant so
@@ -55,13 +55,17 @@ export async function init() {
 
   // The + badge on the avatar follows the creator
   const badge = document.querySelector("#sx-creator .sx-follow");
+  let justFollowed = null; // video whose tick is still showing
+  let tickTimer = 0;
   const paintFollow = () => {
     if (!badge) return;
     const on = isFollowing(store.videoId);
     badge.classList.toggle("is-following", on);
+    badge.classList.toggle("is-gone", on && store.videoId !== justFollowed);
     badge.setAttribute("aria-pressed", String(on));
     badge.setAttribute("aria-label", on ? "Unfollow creator" : "Follow creator");
   };
+  onFollowChange(paintFollow);
   if (badge) {
     badge.removeAttribute("aria-hidden");
     badge.setAttribute("role", "button");
@@ -69,8 +73,13 @@ export async function init() {
     const follow = (e) => {
       e.stopPropagation(); // do not open the profile
       e.preventDefault();
-      toggleFollow(store.videoId);
+      if (justFollowed) return; // ignore taps while the tick shows
+      const id = store.videoId;
+      if (!isFollowing(id)) justFollowed = id;
+      toggleFollow(id);
       paintFollow();
+      clearTimeout(tickTimer);
+      tickTimer = setTimeout(() => { justFollowed = null; paintFollow(); }, 1000);
     };
     badge.addEventListener("click", follow);
     badge.addEventListener("keydown", (e) => { if (e.key === "Enter") follow(e); });

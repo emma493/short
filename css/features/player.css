@@ -118,3 +118,7 @@
 }
 /* room for the + badge, so the gap under the circle matches the others */
 .sx-rail #sx-creator { margin-bottom: 12px !important; }
+
+.sx-follow { transition: opacity .25s ease, transform .25s ease, visibility .25s; }
+.sx-follow.is-gone { opacity: 0; visibility: hidden; transform: scale(.3); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sx-follow { transition: none; } }

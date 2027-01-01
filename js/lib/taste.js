@@ -15,16 +15,25 @@ export function learn(videos) {
   creators = new Map(videos.map((v) => [v.id, v.creatorId]));
 }
 
-export const isFollowing = (videoId) => !!read(FOLLOWS)[creators.get(videoId)];
+export const isFollowingCreator = (id) => !!read(FOLLOWS)[id];
+export const isFollowing = (videoId) => isFollowingCreator(creators.get(videoId));
 
-export function toggleFollow(videoId) {
-  const id = creators.get(videoId);
+export function toggleCreator(id) {
   if (!id) return false;
   const follows = read(FOLLOWS);
   if (follows[id]) delete follows[id];
   else follows[id] = true;
   try { localStorage.setItem(FOLLOWS, JSON.stringify(follows)); } catch (e) {}
+  window.dispatchEvent(new Event("sx:follow-changed"));
   return !!follows[id];
+}
+export const toggleFollow = (videoId) => toggleCreator(creators.get(videoId));
+
+// Runs fn after a change in this page, in the profile panel or in another tab
+export function onFollowChange(fn) {
+  addEventListener("sx:follow-changed", fn);
+  addEventListener("storage", (e) => { if (e.key === FOLLOWS) fn(); });
+  addEventListener("pageshow", fn); // returning with Back
 }
 
 // Which of every 10 slots go to favourite creators

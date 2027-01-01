@@ -1,8 +1,26 @@
 import { creatorFor } from "../vid.js";
 import { attachMenuClone } from "./lib/side-menu.js";
+import { isFollowingCreator, toggleCreator, onFollowChange } from "./lib/taste.js";
 
 const $ = (id) => document.getElementById(id);
 const wanted = (new URLSearchParams(location.search).get("u") || "").trim();
+
+let creatorId = null;
+
+function paintFollow() {
+  const btn = $("pf-follow");
+  if (!creatorId) { btn.hidden = true; return; }
+  const on = isFollowingCreator(creatorId);
+  btn.hidden = false;
+  btn.textContent = on ? "Following" : "Follow";
+  btn.setAttribute("aria-pressed", String(on));
+}
+
+$("pf-follow").addEventListener("click", () => {
+  toggleCreator(creatorId);
+  paintFollow();
+});
+onFollowChange(paintFollow);
 
 if (window !== window.top) {
   document.documentElement.classList.add("sx-in-panel");
@@ -75,6 +93,9 @@ async function init() {
     $("pf-banner").style.backgroundImage = "url(" + JSON.stringify(creator.bannerUrl) + ")";
   }
 
+  const owned = videos.find((v) => creators.has(v.creatorId));
+  creatorId = owned ? owned.creatorId : null;
+  paintFollow();
   $("pf-grid").append(...videos.map(tile));
 }
 
