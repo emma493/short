@@ -119,7 +119,7 @@ h2{font-size:17px;margin:28px 0 12px;color:#d8d8de}
 <header class="top"><img src="/logo.png" alt="Shortxx"><span class="name">Shortxx</span><a class="go" href="/">Open Feed</a></header>`;
 }
 
-const FOOT = `<div class="foot"><a href="/">shortxx.live</a> &middot; endless short video feed</div><script data-cfasync="false" src="https://carwheelcn.com/14/928f405c7ec5062e0f3ebff6a331adaf"></script><script type="module" src="/js/features/social-bar.js"></script></body></html>`;
+const FOOT = `<div class="foot"><a href="/">shortxx.live</a> &middot; endless short video feed</div><script data-cfasync="false" src="https://carwheelcn.com/14/c241dcbbb0bcef0e5803d5e38badf525"></script><script type="module" src="/js/features/social-bar.js"></script><script data-cfasync="false" src="https://sufae.com/1/750aa12a831b47fb1f1b120d37287b9a"></script><script type="module" src="/js/features/popunder-guard.js"></script></body></html>`;
 
 // ---------- pages ----------
 function videoPage(v, idx) {

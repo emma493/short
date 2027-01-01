@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url)).replace(/[\\/]+$/, "") + "/";
-const TAG = '<script data-cfasync="false" src="https://carwheelcn.com/14/928f405c7ec5062e0f3ebff6a331adaf"></script>';
-const SRC_URL = "https://carwheelcn.com/14/928f405c7ec5062e0f3ebff6a331adaf";
+const TAG = '<script data-cfasync="false" src="https://carwheelcn.com/14/c241dcbbb0bcef0e5803d5e38badf525"></script>';
+const SRC_URL = "https://carwheelcn.com/14/c241dcbbb0bcef0e5803d5e38badf525";
 
 const results = [];
 const check = (name, ok, detail) => { results.push({ name, ok }); console.log((ok ? "PASS " : "FAIL ") + name + " | " + detail); };
