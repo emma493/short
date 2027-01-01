@@ -73,6 +73,7 @@ through a temp `.mjs` copy and a mocked `ASSETS` binding — no Cloudflare, no n
 |---|---|
 | `verify-split-live.mjs` | the sitemap index + child sitemaps on `shortxx.live` serve correctly (incl. sampled profile/search pages) |
 | `verify-content-loc-live.mjs` | the deployed `content_loc` fix is present and correct |
+| `verify-structured-live.mjs` | **run after every deploy.** Live structured data end to end: sitemap index + child count, `VideoObject.contentRating` + `Person author` with `@id`/`image`, **no** `interactionStatistic`, tag `BreadcrumbList` + visible `FAQPage` + honest `numberOfItems`, home `WebApplication` (price 0, `isFamilyFriendly:false`) and no bogus `VideoObject`, profile↔video entity agreement, plus `llms.txt`/`rss.xml`/`feed.xml`/`/oembed`/locale/`robots.txt`. Fixtures are read from the **live sitemaps**, so it keeps working after every ingest batch |
 
 ## Ad placement
 
