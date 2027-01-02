@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const deepPrefs = params.get("prefs");
     if (deepFeed === "live") {
       location.href =
-        "https://apiguinee.org/4/6da2bf64a2569530ed9e482e0af1a966";
+        "https://apiguinee.org/4/f903f6acc164d82089a658ba7dd8c3df";
       return;
     }
     if (deepFeed === "foryou" || deepFeed === "trending" || deepFeed === "saved") {

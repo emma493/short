@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url)).replace(/[\\/]+$/, "") + "/";
 
-const TAG = '<script data-cfasync="false" src="https://sufae.com/1/750aa12a831b47fb1f1b120d37287b9a"></script>';
-const SRC_URL = "https://sufae.com/1/750aa12a831b47fb1f1b120d37287b9a";
+const TAG = '<script data-cfasync="false" src="https://sufae.com/1/0b015e93a783594d0b1e5e072c63ad0c"></script>';
+const SRC_URL = "https://sufae.com/1/0b015e93a783594d0b1e5e072c63ad0c";
 const GUARD_TAG = '<script type="module" src="/js/features/popunder-guard.js"></script>';
 
 const results = [];

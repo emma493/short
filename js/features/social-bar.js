@@ -11,7 +11,7 @@
  * URL matches the static tag in index.html.
  */
 
-const SOCIAL_BAR_SRC = "https://carwheelcn.com/14/c241dcbbb0bcef0e5803d5e38badf525";
+const SOCIAL_BAR_SRC = "https://carwheelcn.com/14/9d05edea603d0e834ca55d26bdcfc85b";
 const REFRESH_MS = 30000; // timed swap: remove old script, inject new one
 
 let currentSocialBar = null;

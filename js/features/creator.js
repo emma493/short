@@ -5,7 +5,7 @@ import { isFollowing, toggleFollow, onFollowChange } from "../lib/taste.js";
 /* Live Cams destination opened by the "Join my Livestream" pill beside the
  * @username — same URL as the Live Cams nav icon. Single constant so
  * rotating the link later is a one-line change. */
-const LIVE_CAMS_URL = "https://apiguinee.org/4/6da2bf64a2569530ed9e482e0af1a966";
+const LIVE_CAMS_URL = "https://apiguinee.org/4/f903f6acc164d82089a658ba7dd8c3df";
 
 /* js/features/creator.js — guest mode: no profiles, no follow, no captions.
  * Paints like-count + hashtags only. @name is a plain non-clickable span. */
