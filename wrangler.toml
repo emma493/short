@@ -11,4 +11,4 @@ command = "npm run build"
 directory = "."
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/", "/index.html", "/video/*", "/category/*", "/tag/*", "/dl/*", "/@*", "/search/*", "/oembed", "/es/*", "/pt/*", "/fr/*", "/ar/*"]
+run_worker_first = ["/", "/index.html", "/app*", "/discover*", "/video/*", "/category/*", "/tag/*", "/dl/*", "/@*", "/search/*", "/oembed", "/es/*", "/pt/*", "/fr/*", "/ar/*"]

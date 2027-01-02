@@ -18,7 +18,7 @@ CSS rules, script wiring, placeholder comments filled, forbidden files untouched
 | Script | Covers | Checks |
 |---|---|---|
 | `verify-profile.mjs` | `MD/profile.md` — profile page structure, CSS, JS, circle wiring, `sw.js` bump | 28 |
-| `verify-discover.mjs` | `MD/discover.md` — Discover page, search icon, side menu, profile More hook | 40 |
+| `verify-discover.mjs` | `MD/discover.md` — Discover page, search icon, side menu, profile More hook, `index, follow` + canonical `https://shortxx.live/discover` | 41 |
 | `verify-circle.mjs` | `MD/circle.md` — 52px creator circle, download button placement, paint chain | 21 |
 | `verify-newc.mjs` | `MD/new-c.md` — water ring, red **+** badge, always-visible Download | 24 |
 
@@ -93,6 +93,8 @@ the tab is hidden — never duplicate).
 | Script | Asserts |
 |---|---|
 | `check-loading.mjs` | **Profile**: `#pf-loader` spinner (TikTok dual-circle, reduced-motion aware) shown while `feed.json` reads, hidden when done; one automatic retry (1.2 s backoff) then `#pf-retry` "Try again" re-runs the load; error message wording kept; no count fields. **Discover**: 9 skeletons on boot, `#dc-error` + `#dc-retry`, `DiscoverUI.showError(isError, onRetry)` hides the stale grid, retry re-shows skeletons and re-emits the search (or calls the custom callback); still UI-only. **Regression**: feed `#sx-loader` + `main.js` tap-to-retry untouched, no-ad pages still clean, `sw.js` ≥ v34 |
+| `check-popunder.mjs` | `sufae.com` popunder tag exactly once on `index.html`, `profile.html`, `discover.html` and the Worker `FOOT`; `popunder-guard.js` module wired wherever that tag exists (append-only, no removals, scroll/click/visibilitychange re-checks, `?t=` cache-bust); no ad hosts on `app.html`, `404.html`, `files/download-3d.html`; `popunder.js` stays deleted; `sw.js` `isBypass` covers `sufae.com` |
+| `check-mirror-noindex.mjs` | **Mirror policy** (`*.workers.dev` → `noindex` via meta + `X-Robots-Tag`, canonicals still `shortxx.live`, pages still render 200 for inspectors, asset bodies streamed untouched): video/tag/category/profile/search/locale pages, `/` + `/index.html` + `/app` + `/discover` header-stamped. **`shortxx.live` untouched**: `index, follow`, no `X-Robots-Tag`, byte-identical homepage. **Static**: `index/app/discover` public with canonicals; `profile/liked` + `download-3d` stay noindex. **Config**: `name = "shortxx-live"`, `workers_dev = true`, `/`, `/index.html`, `/app*`, `/discover*` worker-first |
 
 ## Research / diagnostics
 

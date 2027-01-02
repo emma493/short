@@ -4,8 +4,8 @@
 //                     shortxx.live, page still renders (200) for inspectors,
 //                     asset bodies streamed through unmodified
 //   config         -> name = "shortxx-live", workers_dev = true, "/" worker-first
-//   static         -> index.html canonical, noindex pages stay noindex,
-//                     files/download-3d.html noindex
+//   static         -> index/app/discover public with canonicals to shortxx.live,
+//                     profile/liked + files/download-3d.html stay noindex
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { join } from "node:path";
@@ -54,6 +54,14 @@ const env = {
           })
         );
       }
+      if (url.pathname === "/app" || url.pathname === "/discover") {
+        return Promise.resolve(
+          new Response(read(url.pathname === "/app" ? "app.html" : "discover.html"), {
+            status: 200,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          })
+        );
+      }
       return Promise.resolve(new Response("not found", { status: 404 }));
     },
   },
@@ -99,6 +107,18 @@ const canonical = (html) => (html.match(/<link rel="canonical" href="([^"]*)">/)
   check("main: homepage asset returned byte-identical", homeHtml === INDEX_HTML, homeHtml.length + " bytes");
   check("main: homepage has NO X-Robots-Tag header", !home.headers.get("X-Robots-Tag"), String(home.headers.get("X-Robots-Tag")));
 
+  const app = await hit(MAIN, "/app");
+  const appHtml = await app.text();
+  check("main: /app 200 + index,follow", app.status === 200 && robotsMeta(appHtml).startsWith("index, follow"), robotsMeta(appHtml));
+  check("main: /app canonical", canonical(appHtml) === MAIN + "/app", canonical(appHtml));
+  check("main: /app has NO X-Robots-Tag header", !app.headers.get("X-Robots-Tag"), String(app.headers.get("X-Robots-Tag")));
+
+  const disc = await hit(MAIN, "/discover");
+  const discHtml = await disc.text();
+  check("main: /discover 200 + index,follow", disc.status === 200 && robotsMeta(discHtml).startsWith("index, follow"), robotsMeta(discHtml));
+  check("main: /discover canonical", canonical(discHtml) === MAIN + "/discover", canonical(discHtml));
+  check("main: /discover has NO X-Robots-Tag header", !disc.headers.get("X-Robots-Tag"), String(disc.headers.get("X-Robots-Tag")));
+
   const nf = await hit(MAIN, "/no-such-page-xyz");
   check("main: unknown path stays 404", nf.status === 404, nf.status + "");
   check("main: unknown path has NO X-Robots-Tag header", !nf.headers.get("X-Robots-Tag"), String(nf.headers.get("X-Robots-Tag")));
@@ -143,6 +163,16 @@ const canonical = (html) => (html.match(/<link rel="canonical" href="([^"]*)">/)
   check("mirror: homepage X-Robots-Tag: noindex", home.headers.get("X-Robots-Tag") === "noindex", String(home.headers.get("X-Robots-Tag")));
   check("mirror: homepage body streamed through unmodified", homeHtml === INDEX_HTML, homeHtml.length + " bytes");
 
+  const app = await hit(MIRROR, "/app");
+  const appHtml = await app.text();
+  check("mirror: /app still renders 200", app.status === 200, app.status + "");
+  check("mirror: /app X-Robots-Tag: noindex", app.headers.get("X-Robots-Tag") === "noindex", String(app.headers.get("X-Robots-Tag")));
+  check("mirror: /app body untouched, canonical intact", appHtml.includes('rel="canonical" href="https://shortxx.live/app"'), "header-only policy");
+
+  const disc = await hit(MIRROR, "/discover");
+  check("mirror: /discover still renders 200", disc.status === 200, disc.status + "");
+  check("mirror: /discover X-Robots-Tag: noindex", disc.headers.get("X-Robots-Tag") === "noindex", String(disc.headers.get("X-Robots-Tag")));
+
   const nf = await hit(MIRROR, "/no-such-page-xyz");
   const nh = await nf.text();
   check("mirror: unknown path 404 + X-Robots-Tag", nf.status === 404 && nf.headers.get("X-Robots-Tag") === "noindex", nf.status + "/" + nf.headers.get("X-Robots-Tag"));
@@ -158,6 +188,8 @@ const canonical = (html) => (html.match(/<link rel="canonical" href="([^"]*)">/)
   const patterns = rlf.split(",").map((s) => s.trim());
   check('wrangler.toml: "/" is worker-first', patterns.includes('"/"'), rlf.slice(0, 40) + "...");
   check('wrangler.toml: "/index.html" is worker-first', patterns.includes('"/index.html"'), "mirror homepage copy covered");
+  check('wrangler.toml: "/app*" is worker-first', patterns.includes('"/app*"'), "mirror copy covered");
+  check('wrangler.toml: "/discover*" is worker-first', patterns.includes('"/discover*"'), "mirror copy covered");
   check("wrangler.toml: main = worker.js", toml.includes('main = "worker.js"'), "entry intact");
 }
 
@@ -170,7 +202,12 @@ const canonical = (html) => (html.match(/<link rel="canonical" href="([^"]*)">/)
   check("index.html: canonical still shortxx.live", idx.includes('<link rel="canonical" href="https://shortxx.live/" />'), "unchanged");
   check("index.html: still index,follow", idx.includes('content="index, follow'), "live homepage stays indexed");
 
-  for (const p of ["app.html", "discover.html", "profile.html", "liked.html"]) {
+  for (const p of ["app.html", "discover.html"]) {
+    const t = read(p);
+    check(p + ": public (index, follow)", t.includes('content="index, follow, max-image-preview:large, max-video-preview:-1"'), "indexable");
+    check(p + ": canonical to shortxx.live", /<link rel="canonical" href="https:\/\/shortxx\.live\//.test(t), "canonical present");
+  }
+  for (const p of ["profile.html", "liked.html"]) {
     check(p + ": still noindex", read(p).includes('<meta name="robots" content="noindex">'), "unchanged");
   }
 

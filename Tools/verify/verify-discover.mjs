@@ -19,7 +19,8 @@ const results = [];
 const check = (name, ok, detail) => { results.push({ name, ok }); console.log((ok ? "PASS " : "FAIL ") + name + " | " + detail); };
 
 // --- discover.html ---
-check("html: head basics", page.startsWith("<!DOCTYPE html>") && page.includes('<html lang="en">') && page.includes('<meta charset="utf-8">') && page.includes('<meta name="robots" content="noindex">'), "doctype/utf8/noindex");
+check("html: head basics", page.startsWith("<!DOCTYPE html>") && page.includes('<html lang="en">') && page.includes('<meta charset="utf-8">') && page.includes('<meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">'), "doctype/utf8/index-follow");
+check("html: canonical to shortxx.live/discover", page.includes('<link rel="canonical" href="https://shortxx.live/discover">'), "canonical present");
 check("html: stylesheets (ntok, FA, menu, discover-page)", ['href="/ntok.css"', "font-awesome/6.0.0", 'href="/css/features/menu.css"', 'href="/css/features/discover-page.css"'].every((s) => page.includes(s)), "all 4");
 check("html: loads /js/discover-ui.js", page.includes('<script type="module" src="/js/discover-ui.js"></script>'), "script");
 check("html: NAV STYLE filled", page.includes("nav.sx-nav{height:4.5rem") && !page.includes("NAV STYLE:"), "no placeholder");
