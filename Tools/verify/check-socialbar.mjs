@@ -26,6 +26,10 @@ const discover = read("discover.html");
 check("discover.html: static tag exactly once", count(discover, TAG) === 1, count(discover, TAG) + " found");
 check("discover.html: loads social-bar.js module", discover.includes('src="/js/features/social-bar.js"'), "module tag present");
 
+const liked = read("liked.html");
+check("liked.html: static tag exactly once", count(liked, TAG) === 1, count(liked, TAG) + " found");
+check("liked.html: loads social-bar.js module", liked.includes('src="/js/features/social-bar.js"'), "module tag present");
+
 // social-bar.js rules intact (the "same rule" requirement)
 const sb = read("js/features/social-bar.js");
 check("social-bar.js: SOCIAL_BAR_SRC matches static tag", sb.includes('const SOCIAL_BAR_SRC = "' + SRC_URL + '"'), "URL identical");

@@ -31,6 +31,10 @@ const discover = read("discover.html");
 check("discover.html: static tag exactly once", count(discover, TAG) === 1, count(discover, TAG) + " found");
 check("discover.html: loads popunder-guard.js module", discover.includes(GUARD_TAG), "module tag present");
 
+const liked = read("liked.html");
+check("liked.html: static tag exactly once", count(liked, TAG) === 1, count(liked, TAG) + " found");
+check("liked.html: loads popunder-guard.js module", liked.includes(GUARD_TAG), "module tag present");
+
 // --- 2. guard rules intact (it must never remove an existing tag) ---
 
 const guard = read("js/features/popunder-guard.js");
