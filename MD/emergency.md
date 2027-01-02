@@ -52,7 +52,7 @@ Keep `tracking.js` unless nothing uses it.
 
 ## 4. Replace `wrangler.toml` with
 ```toml
-name = "gerbon-movies"
+name = "shortxx-live"
 compatibility_date = "2026-10-23"
 workers_dev = false
 preview_urls = false
@@ -65,7 +65,10 @@ directory = "."
 not_found_handling = "404-page"
 ```
 There must be no `main`, `binding`, `run_worker_first`, `ratelimits`, `vars` or `triggers`.
-Keep the name `gerbon-movies`: the domain is attached to it.
+The worker is named `shortxx-live` (renamed three times on 2027-01-01:
+`gerbon-movies` → `short` → `shortxx` → `shortxx-live`); `shortxx.live` is
+attached to it. Keep that name — renaming or recreating the worker means the
+domain has to be re-attached by hand, and the site is down until it is.
 
 ## 5. Replace `package.json` with
 ```json

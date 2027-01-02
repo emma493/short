@@ -10,6 +10,36 @@
 const SITE = "https://shortxx.live";
 const PAGE_CACHE = "public, max-age=3600";
 
+// The workers.dev mirror serves the same pages as the live site. Canonicals
+// already point at shortxx.live, but a canonical is only a *hint* — so the
+// mirror is also told directly (meta robots + X-Robots-Tag) to stay out of the
+// index. Responses for shortxx.live are never modified in any way.
+const MIRROR_ROBOTS = /<meta name="robots" content="[^"]*">/;
+const isMirror = (url) => url.hostname.endsWith(".workers.dev");
+
+function htmlRes(html, mirror, headers = {}, status = 200) {
+  const h = { "content-type": "text/html; charset=utf-8", ...headers };
+  if (mirror) {
+    html = MIRROR_ROBOTS.test(html)
+      ? html.replace(MIRROR_ROBOTS, '<meta name="robots" content="noindex">')
+      : html.replace(/<head>/i, '<head><meta name="robots" content="noindex">');
+    h["X-Robots-Tag"] = "noindex";
+  }
+  return new Response(html, { status, headers: h });
+}
+
+// Static assets: untouched on shortxx.live (the Response is returned as-is).
+// On the mirror only a header is added — the body streams through unmodified,
+// so no asset can be altered or buffered. X-Robots-Tag alone is a directive
+// search engines obey, which is why asset HTML needs no body rewrite.
+async function assetRes(env, request, mirror) {
+  const res = await env.ASSETS.fetch(request);
+  if (!mirror) return res;
+  const headers = new Headers(res.headers);
+  headers.set("X-Robots-Tag", "noindex");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 let _index = null; // module-scope cache: one fetch + parse per isolate
 
 async function loadIndex(request, env) {
@@ -585,10 +615,12 @@ ${results.length ? `<div class="grid">${cards}</div>` : `<p>No videos found. <a 
   );
 }
 
-function notFound() {
-  return new Response(
+function notFound(mirror = false) {
+  return htmlRes(
     `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found | Shortxx</title><style>body{background:#000;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}a{color:#FF2B55}</style></head><body><div style="text-align:center"><h1>404</h1><p>Video not found.</p><p><a href="/">Back to the feed</a></p></div></body></html>`,
-    { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600" } }
+    mirror,
+    { "cache-control": "public, max-age=600" },
+    404
   );
 }
 
@@ -695,6 +727,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const mirror = isMirror(url);
 
     try {
       if (path === "/dl/fetch") {
@@ -710,19 +743,17 @@ export default {
       if (locMatch) {
         const [, loc, type, rawName] = locMatch;
         const name = decodeURIComponent(rawName).toLowerCase();
-        if (!name) return notFound();
+        if (!name) return notFound(mirror);
         const idx = await loadIndex(request, env);
         const list = type === "tag" ? idx.byTag.get(name) : idx.byCat.get(name);
-        if (!list || !list.length) return notFound();
-        return new Response(listingPage(name, list, type === "tag" ? "/tag/" : "/category/", loc), {
-          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
-        });
+        if (!list || !list.length) return notFound(mirror);
+        return htmlRes(listingPage(name, list, type === "tag" ? "/tag/" : "/category/", loc), mirror, { "cache-control": PAGE_CACHE });
       }
 
       if (path.startsWith("/video/")) {
         // /video/{username}/{postId}[-{slug}]
         const parts = path.split("/").filter(Boolean); // ["video", user, id-slug]
-        if (parts.length !== 3) return notFound();
+        if (parts.length !== 3) return notFound(mirror);
         const user = decodeURIComponent(parts[1]);
         const idSeg = decodeURIComponent(parts[2]);
         const dash = idSeg.indexOf("-");
@@ -731,42 +762,36 @@ export default {
 
         const idx = await loadIndex(request, env);
         const v = idx.byKey.get(user + "/" + postId);
-        if (!v) return notFound();
+        if (!v) return notFound(mirror);
         // canonical slug redirect (keeps one URL per video)
         if (slug !== v.s) {
           return Response.redirect(SITE + videoPath(v), 301);
         }
-        return new Response(videoPage(v, idx), {
-          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
-        });
+        return htmlRes(videoPage(v, idx), mirror, { "cache-control": PAGE_CACHE });
       }
 
       if (path.startsWith("/category/")) {
         const name = decodeURIComponent(path.slice("/category/".length)).replace(/\/+$/, "").toLowerCase();
-        if (!name || name.includes("/")) return notFound();
+        if (!name || name.includes("/")) return notFound(mirror);
         const idx = await loadIndex(request, env);
         const list = idx.byCat.get(name);
-        if (!list || !list.length) return notFound();
-        return new Response(listingPage(name, list, "/category/"), {
-          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
-        });
+        if (!list || !list.length) return notFound(mirror);
+        return htmlRes(listingPage(name, list, "/category/"), mirror, { "cache-control": PAGE_CACHE });
       }
 
       if (path.startsWith("/tag/")) {
         const name = decodeURIComponent(path.slice("/tag/".length)).replace(/\/+$/, "").toLowerCase();
-        if (!name || name.includes("/")) return notFound();
+        if (!name || name.includes("/")) return notFound(mirror);
         const idx = await loadIndex(request, env);
         const list = idx.byTag.get(name);
-        if (!list || !list.length) return notFound();
-        return new Response(listingPage(name, list, "/tag/"), {
-          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
-        });
+        if (!list || !list.length) return notFound(mirror);
+        return htmlRes(listingPage(name, list, "/tag/"), mirror, { "cache-control": PAGE_CACHE });
       }
 
       if (path.startsWith("/search/")) {
         const raw = decodeURIComponent(path.slice("/search/".length)).replace(/\/+$/, "");
         const q = raw.toLowerCase().replace(/\s+/g, " ").trim();
-        if (!q) return notFound();
+        if (!q) return notFound(mirror);
         const idx = await loadIndex(request, env);
         // exact tag/category queries canonicalise to the real page instead of
         // duplicating it (only hyphen-suffixed phrases like "amateur videos"
@@ -779,14 +804,12 @@ export default {
         if (slug && idx.byTag.has(slug)) return Response.redirect(SITE + "/tag/" + slug, 301);
         if (idx.byCat.has(q)) return Response.redirect(SITE + "/category/" + encodeURIComponent(q), 301);
         const results = searchVideos(idx, q);
-        return new Response(searchPage(q, results, results.length >= 8), {
-          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
-        });
+        return htmlRes(searchPage(q, results, results.length >= 8), mirror, { "cache-control": PAGE_CACHE });
       }
 
       if (path.startsWith("/@")) {
         const rawUser = decodeURIComponent(path.slice(2)).replace(/\/+$/, "");
-        if (!rawUser || rawUser.includes("/")) return notFound();
+        if (!rawUser || rawUser.includes("/")) return notFound(mirror);
         const idx = await loadIndex(request, env);
         let list = idx.byUser.get(rawUser);
         let user = rawUser;
@@ -796,18 +819,18 @@ export default {
             if (k.toLowerCase() === rawUser.toLowerCase()) { list = v; user = k; break; }
           }
         }
-        if (!list || !list.length) return notFound();
-        return new Response(profilePage(user, list), {
-          headers: { "content-type": "text/html; charset=utf-8", "cache-control": PAGE_CACHE },
-        });
+        if (!list || !list.length) return notFound(mirror);
+        return htmlRes(profilePage(user, list), mirror, { "cache-control": PAGE_CACHE });
       }
 
-      // Anything else should never arrive here (run_worker_first), but be safe.
-      return env.ASSETS.fetch(request);
+      // Static asset passthrough ("/" lands here too — see wrangler.toml
+      // run_worker_first). shortxx.live gets the asset untouched; the mirror
+      // gets an X-Robots-Tag: noindex header added on top.
+      return await assetRes(env, request, mirror);
     } catch (err) {
       // On data failure, fall back to static assets instead of breaking the site.
       try {
-        return await env.ASSETS.fetch(request);
+        return await assetRes(env, request, mirror);
       } catch {
         return new Response("Internal error", { status: 500 });
       }

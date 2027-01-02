@@ -52,9 +52,14 @@ npx wrangler deploy      # runs `npm run build` automatically
 ```
 
 - **Deploy requires explicit approval every time.** Nothing goes live without it.
+- Worker name is **`shortxx-live`** (renamed three times in the Cloudflare
+  dashboard on 2027-01-01: `gerbon-movies` → `short` → `shortxx` →
+  `shortxx-live`; `wrangler.toml` tracks the current name). Deploying with a
+  stale name would create a second, domain-less worker and leave the live site
+  stuck on stale code — always confirm `name = "shortxx-live"` before deploying.
 - Multi-account Cloudflare: the OAuth login that owns live shortxx is **lisascott**;
-  plain `npx wrangler deploy` works. Output line
-  `No targets deployed for gerbon-movies` is harmless.
+  plain `npx wrangler deploy` works and targets `shortxx-live`
+  (`https://shortxx-live.lisascott.workers.dev`).
 - `wrangler dev` crashes on this Windows machine (workerd access violation) —
   use the local test server instead (`browser-testing.md`).
 - Post-deploy: spot-check live URLs (feed, a `/video/*` page, both sitemaps) and,
