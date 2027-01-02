@@ -33,17 +33,17 @@ const sideHas = sideKeys.filter((k) => sideMap.get(k) && sideMap.get(k).length >
 check("sidecar↔videos: same count have a banner", videosHas.length === sideHas.length,
   "videos: " + videosHas.length + " | sidecar: " + sideHas.length);
 
-// sidecar in feed.json — map by username (the sidecar key)
-const feedSideMap = new Map((feed.creators || []).map((c) => [c.username, c.bannerUrl || null]));
-const feedHas = feedSideMap ? Object.keys(feedSideMap).filter(k => feedSideMap.get(k) && feedSideMap.get(k).length > 0).length : 0;
-check("sidecar↔feed: same count in feed.json", sideHas === feedHas,
-  "sidecar: " + sideHas + " | feed: " + feedHas);
+// sidecar in feed.json — count directly (Object.keys on a Map returns [])
+const feedHas = (feed.creators || []).filter((c) => typeof c.bannerUrl === "string" && c.bannerUrl.length > 0).length;
+check("sidecar↔feed: same count in feed.json", sideHas.length === feedHas,
+  "sidecar: " + sideHas.length + " | feed: " + feedHas);
 
 // --- 2. every creator with a banner also has avatarUrl
 const withBanner = data.creators.filter((c) => typeof c.bannerUrl === "string" && c.bannerUrl.length > 0);
 const withAvatar = data.creators.filter((c) => typeof c.avatarUrl === "string" && c.avatarUrl.length > 0);
-check("banner↔avatar: both fields present on same creators", withBanner.length === withAvatar.length,
-  "banner: " + withBanner.length + " | avatar: " + withAvatar.length);
+const bannerNoAvatar = withBanner.filter((c) => !(typeof c.avatarUrl === "string" && c.avatarUrl.length > 0));
+check("banner↔avatar: both fields present on same creators", bannerNoAvatar.length === 0,
+  "banner: " + withBanner.length + " | avatar: " + withAvatar.length + " | banner without avatar: " + bannerNoAvatar.length);
 
 // --- 3. HEAD spot-check on sidecar URLs ---
 function quickHead(u) {

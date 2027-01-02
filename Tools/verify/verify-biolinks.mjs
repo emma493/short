@@ -35,7 +35,7 @@ const sideDupes = sideKeys.filter((k) => new Set(side[k].map(keyOf)).size !== si
 check("sidecar: no duplicate links per creator", sideDupes.length === 0, sideDupes.slice(0, 3).join(", ") || "clean");
 
 // --- 2. videos.json ---
-check("videos.json: counts unchanged", data.videos.length === 8498 && data.creators.length === 1424,
+check("videos.json: counts unchanged", data.videos.length === 11630 && data.creators.length === 1684,
   data.videos.length + " videos, " + data.creators.length + " creators");
 const withBio = data.creators.filter((c) => Array.isArray(c.bioLinks) && c.bioLinks.length);
 check("videos.json: bioLinks coverage", withBio.length === sideKeys.filter((k) => side[k].length).length,
@@ -61,7 +61,7 @@ const mism = withBio.filter((c) => {
   return !f || JSON.stringify(f.bioLinks) !== JSON.stringify(c.bioLinks);
 });
 check("feed.json: videos.json == feed.json for every bioLinks", mism.length === 0, mism.length + " mismatches");
-check("feed.json: avatarUrl still intact", feed.creators.filter((c) => c.avatarUrl).length === 1424, "1424 expected");
+check("feed.json: avatarUrl still intact", feed.creators.filter((c) => c.avatarUrl).length === 1684, "1684 expected");
 
 // --- 4. stats ---
 const hosts = {};

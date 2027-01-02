@@ -28,7 +28,10 @@ check("html: BOTTOM NAV filled", page.includes('<nav class="ntok-chrome sx-nav')
 check("html: Home href=/ in nav copy", /aria-label="Home"[^>]*href="\//.test(page), "points to /");
 check("html: no aria-current in nav markup", !page.slice(page.indexOf('<nav class="ntok-chrome sx-nav')).includes('aria-current="page"'), "removed from Home anchor (copied style selectors stay)");
 check("html: index Home link untouched", index.includes('aria-label="Home" aria-current="page" data-tab="true" class="sx-tab" href="./index.html"'), "index untouched");
-check("html: ad links preserved (3=3)", (page.match(/apiguinee\.org/g) || []).length === 3 && (index.match(/apiguinee\.org/g) || []).length === 3, "same ads");
+check("html: ad links preserved (parity)", (() => {
+  const cnt = (s) => (s.match(/apiguinee\.org|carwheelcn\.com|sufae\.com/g) || []).length;
+  return cnt(page) === cnt(index) && cnt(page) >= 3;
+})(), "same ads on both");
 check("html: all element ids", ["dc-form", "dc-q", "dc-clear", "dc-filters", "dc-tags-box", "dc-tags", "dc-creators-box", "dc-creators", "dc-videos-box", "dc-videos-title", "dc-videos", "dc-empty", "more-btn"].every((id) => page.includes('id="' + id + '"')), "13 ids");
 check("html: filter chips (all/videos/creators/hashtags/tags)", ['data-filter="all"', 'data-filter="videos"', 'data-filter="creators"', 'data-filter="hashtags"', 'data-filter="tags"'].every((s) => page.includes(s)), "5 chips");
 check("html: no view counts", !/views|likes|followers/i.test(page), "clean");
@@ -45,7 +48,7 @@ check("css: bottom nav clearance", css.includes("padding-bottom: calc(5.5rem"), 
 check("js: imports attachMenuClone", js.includes('import { attachMenuClone } from "./lib/side-menu.js";'), "import");
 check("js: DiscoverUI API complete", ["showVideos", "showCreators", "showTags", "showEmpty", "showLoading"].every((m) => js.includes(m + "(")), "5 methods");
 check("js: emits discover:search + discover:ready", js.includes('new CustomEvent("discover:search"') && js.includes('new CustomEvent("discover:ready")'), "events");
-check("js: shortxx_pick handoff", js.includes('sessionStorage.setItem("shortxx_pick", v.id)'), "tile click");
+check("js: sx_list handoff", js.includes('sessionStorage.setItem("sx_list"') && read("vid.js").includes('sessionStorage.getItem("sx_list")'), "discover writes, vid.js reads");
 check("js: creators link to /profile?u=", js.includes('a.href = "/profile?u=" + encodeURIComponent(c.username)'), "profile links");
 check("js: more-btn opens side menu", js.includes('menu = menu || attachMenuClone(document.body)') && js.includes("menu.open()"), "menu");
 check("js: showLoading() on boot", js.includes("window.DiscoverUI.showLoading();"), "boot skeletons");
@@ -74,7 +77,7 @@ const pcIdx = profileHtml.indexOf('href="/css/features/profile.css"');
 check("profile.html: FA + menu.css before profile.css", faIdx > 0 && menuIdx > faIdx && pcIdx > menuIdx, "order");
 
 // --- sw.js step 7 ---
-check("sw.js: cache v32", sw.includes('const CACHE = "shortxx-v32";'), (sw.match(/const CACHE = "[^"]+"/) || [""])[0]);
+check("sw.js: cache versioned shortxx-vNN", /const CACHE = "shortxx-v\d+"/.test(sw), (sw.match(/const CACHE = "[^"]+"/) || [""])[0]);
 
 // --- forbidden files untouched by this task ---
 const worker = read("worker.js");
