@@ -12,10 +12,10 @@ const creatorJs = readFileSync(root + "js/features/creator.js", "utf8");
 const results = [];
 const check = (name, ok, detail) => { results.push({ name, ok }); console.log((ok ? "PASS " : "FAIL ") + name + " | " + detail); };
 
-// 1. counts (baseline moves when a batch ingest lands: 1087 creators / 4946 videos)
-check("videos.json: 1087 creators", videos.creators.length === 1087, videos.creators.length + "");
-check("feed.json: 1087 creators", feed.creators.length === 1087, feed.creators.length + "");
-check("feed.json: 4946 videos", feed.videos.length === 4946, feed.videos.length + "");
+// 1. counts (baseline moves when a batch ingest lands: 1424 creators / 8498 videos)
+check("videos.json: 1424 creators", videos.creators.length === 1424, videos.creators.length + "");
+check("feed.json: 1424 creators", feed.creators.length === 1424, feed.creators.length + "");
+check("feed.json: 8498 videos", feed.videos.length === 8498, feed.videos.length + "");
 
 // 2. every creator has a well-formed avatar
 const bad = feed.creators.filter((c) =>
@@ -39,7 +39,7 @@ check("videos.json and feed.json avatars agree", parity.length === 0, parity.len
 // 5. only avatarUrl changed in videos.json (identity fields intact)
 const idsOk = videos.creators.every((c) => typeof c.id === "string" && c.id.length > 36 - 5);
 check("creator ids intact", idsOk, "all ids present");
-check("videos count unchanged", videos.videos.length === 4946, videos.videos.length + "");
+check("videos count unchanged", videos.videos.length === 8498, videos.videos.length + "");
 
 // 6. unique avatars (not one image reused everywhere)
 const uniq = new Set(feed.creators.map((c) => c.avatarUrl));
